@@ -16,6 +16,8 @@ export type Fila = Record<string, unknown>
 export const MAX_TEXTO = 2000
 
 function coercer(valor: unknown, tipo: TipoCol): { ok: true; v: string | number | boolean | null } | { ok: false } {
+  // Un número escrito solo con espacios es un número vacío (Number('  ') daría 0).
+  if (tipo === 'n' && typeof valor === 'string' && valor.trim() === '') valor = ''
   if (valor === undefined || valor === null || valor === '') return { ok: true, v: tipo === 'b' ? false : tipo === 'n' ? null : '' }
   if (tipo === 't') return typeof valor === 'string' || typeof valor === 'number' ? { ok: true, v: String(valor) } : { ok: false }
   if (tipo === 'n') {
