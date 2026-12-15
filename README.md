@@ -108,6 +108,26 @@ y copia el callback de Supabase. En Supabase define la URL permitida de la app. 
 `VITE_SUPABASE_ANON_KEY` como variables de GitHub Actions. La clave publicable está diseñada para el navegador; nunca
 incluyas una `service_role` ni el secreto OAuth en el frontend, el repositorio o este chat.
 
+Antes de desplegar la función, comprueba que compila con Deno (el mismo motor que la ejecuta) y que pasan sus pruebas:
+
+```bash
+npm run check:funcion
+```
+
+```bash
+npx vitest run shared/test/servidorVtex.test.ts
+```
+
+Luego se despliega con la CLI de Supabase (pide iniciar sesión y usa el `project_id` de `supabase/config.toml`; la función
+exige sesión, `verify_jwt = true`):
+
+```bash
+npx -y supabase functions deploy vtex
+```
+
+La función importa código de `shared/` (fuera de `supabase/functions/`); si la CLI no lo empaqueta, el error aparece al
+desplegar, no en producción.
+
 El código de acceso bloquea la app si falta la configuración. Antes de invitar usuarios, hay que aplicar la segunda
 migración de límites, desplegar y probar la función, configurar Google OAuth y publicar el sitio. El código local ya no
 pide la URL/token de Apps Script; la actualización manual de precios sustituye por ahora la tarea diaria antigua.
@@ -223,7 +243,8 @@ npm run dev          # app en http://localhost:5173/precios-mercado/
 npm test             # pruebas (shared, apps-script, web)
 npm run typecheck
 npm run build        # web/dist y apps-script/dist/Code.js
-npm run smoke        # prueba real contra las tiendas (necesita salida a exito.com, olimpica.com, d1.com.co y jumbocolombia.com)
+npm run smoke        # prueba real contra las tiendas (necesita salida a exito.com, olimpica.com y d1.com.co)
+npm run check:funcion # compila la función del servidor con Deno
 ```
 
 El workflow **Smoke test VTEX** (Actions → Run workflow) hace la misma prueba desde los servidores de GitHub y guarda

@@ -178,3 +178,40 @@ describe('función del servidor: cobro de cuota', () => {
     expect(Math.max(...captura.cuotas)).toBeLessThanOrEqual(100) // la base rechaza más de 100 unidades por llamada
   })
 })
+
+describe('función del servidor: auditoría de diciembre de 2026', () => {
+  it('actualizarVinculadas encuentra el producto aunque la tienda guarde el EAN con un cero adelante', async () => {
+    const base = tiendas(d1Caido)
+    vi.stubGlobal('fetch', vi.fn(async (entrada: string | URL | Request) => {
+      const url = String(entrada)
+      if (url.includes('/api/catalog_system/pub/products/search')) return json([producto('Arroz Diana 1000 g', 5200, '07702001023456', '55')], 206)
+      return base(entrada)
+    }))
+    const llamar = await servidor()
+    const r = await llamar({ a: 'actualizarVinculadas', presentaciones: [{ tienda: 'EXITO', presentacion_id: 'pe', ean: '7702001023456' }] })
+    expect(r.ok).toBe(true)
+    expect(r.data.resultados[0]).toMatchObject({ presentacion_id: 'pe', precio: 5200, sku_id: '55' })
+  })
+
+  it('si la portada de la tienda no responde, la región se arma igual (la portada solo da el canal)', async () => {
+    const base = tiendas(d1Caido)
+    vi.stubGlobal('fetch', vi.fn(async (entrada: string | URL | Request) => {
+      const url = String(entrada)
+      if (url === 'https://www.exito.com/') throw new TypeError('fetch failed')
+      return base(entrada)
+    }))
+    const llamar = await servidor()
+    const r = await llamar({ a: 'buscarVarios', tiendas: ['EXITO'], items })
+    expect(r.ok).toBe(true)
+    expect(r.data.errores).toEqual([])
+    expect(r.data.resultados[0].porTienda.EXITO.length).toBeGreaterThan(0)
+  })
+
+  it('buscarVarios rechaza ids repetidos (cada producto debe recibir sus propios resultados)', async () => {
+    vi.stubGlobal('fetch', tiendas(d1Caido))
+    const llamar = await servidor()
+    const r = await llamar({ a: 'buscarVarios', tiendas: ['EXITO'], items: [{ id: 'a', q: 'arroz', unidad: 'g' }, { id: 'a', q: 'leche', unidad: 'ml' }] })
+    expect(r.ok).toBe(false)
+    expect(r.error?.codigo).toBe('solicitud')
+  })
+})

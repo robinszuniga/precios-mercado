@@ -1,3 +1,4 @@
+import { mismoEan } from '../ean.ts'
 import type { Observacion, Presentacion, Region } from '../esquema.ts'
 import { esTiendaVtex, TIENDAS_VTEX, type TiendaVtex } from '../tiendas.ts'
 import { catalogoLegacy, type AdaptadorCatalogo } from './adaptador.ts'
@@ -102,7 +103,7 @@ export function procesarRespuesta(
   const c =
     pet.tipo === 'sku'
       ? r.candidatos.find((x) => x.skuId === p.sku_id)
-      : r.candidatos.find((x) => x.ean === p.ean) ?? (r.candidatos.length === 1 ? r.candidatos[0] : undefined)
+      : r.candidatos.find((x) => x.ean === p.ean || mismoEan(x.ean, p.ean)) ?? (r.candidatos.length === 1 ? r.candidatos[0] : undefined)
   if (!c) {
     if (pet.tipo === 'sku' && p.ean) return { tipo: 'respaldo', peticion: peticionEan(p, ctx, a) }
     return { tipo: 'error', motivo: 'producto no encontrado', parche: { ultimo_error: `${ahora.slice(0, 10)} no encontrado en la tienda` } }

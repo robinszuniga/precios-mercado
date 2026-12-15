@@ -94,11 +94,12 @@ async function resolverContexto(tienda: TiendaVtex, usuario: SupabaseClient, uid
   if (cached && cached.hasta > Date.now()) return cached.contexto
 
   const [home, ciudad, referencia] = await Promise.all([
-    getTexto(INFO_TIENDAS[tienda].home!, null, false),
+    // La portada solo aporta el canal (por defecto «1»): si no responde, la región se arma igual.
+    getTexto(INFO_TIENDAS[tienda].home!, null, false).catch(() => ({ status: 0, body: '', setCookie: null })),
     getTexto(urlRegiones(tienda, { lon: ubicacion.lon, lat: ubicacion.lat })),
     getTexto(urlRegiones(tienda, REFERENCIA)),
   ])
-  const segmento = segmentoDeSetCookie(home.setCookie)
+  const segmento = segmentoDeSetCookie(home.setCookie ?? undefined)
   const regionCiudad = parseRegiones(ciudad.status, ciudad.body)
   const regionReferencia = parseRegiones(referencia.status, referencia.body)
   if (!regionCiudad) throw new Error(`No se pudo consultar la región de ${INFO_TIENDAS[tienda].nombre}.`)
@@ -216,7 +217,7 @@ async function buscarEnTienda(usuario: SupabaseClient, uid: string, p: Json) {
 
 function validarItems(valor: unknown): Item[] {
   if (!Array.isArray(valor) || !valor.length || valor.length > MAX_LOTE) throw new Error(`Envía entre 1 y ${MAX_LOTE} productos.`)
-  return valor.map((v) => {
+  const items = valor.map((v) => {
     const o = objeto(v)
     const item: Item = {
       id: texto(o.id, 64), q: texto(o.q, 80), ean: texto(o.ean, 32).replace(/\D/g, ''),
@@ -225,6 +226,8 @@ function validarItems(valor: unknown): Item[] {
     if (!item.id || (!item.q && !item.ean) || !esUnidadBase(item.unidad)) throw new Error('Cada producto debe tener id, nombre o EAN y unidad válida.')
     return item
   })
+  if (new Set(items.map((it) => it.id)).size !== items.length) throw new Error('Hay productos repetidos en la consulta.')
+  return items
 }
 
 async function buscarVarios(usuario: SupabaseClient, uid: string, p: Json) {
@@ -294,10 +297,11 @@ async function actualizarVinculadas(usuario: SupabaseClient, uid: string, p: Jso
     const ctx = cx.ctx
     const url = p.sku ? urlPorSku(p.tienda, p.sku) : urlPorEan(p.tienda, p.ean)
     let r = await consultar(p.tienda, url, ctx.segmento ? `vtex_segment=${ctx.segmento}` : null, ctx.sellers)
-    let c = r.candidatos.find((x) => p.sku && x.skuId === p.sku) ?? r.candidatos.find((x) => p.ean && x.ean === p.ean)
+    const mismo = (x: Candidato) => x.ean === p.ean || mismoEan(x.ean, p.ean)
+    let c = r.candidatos.find((x) => p.sku && x.skuId === p.sku) ?? r.candidatos.find((x) => p.ean && mismo(x))
     if (!c && p.sku && p.ean) {
       r = await consultar(p.tienda, urlPorEan(p.tienda, p.ean), ctx.segmento ? `vtex_segment=${ctx.segmento}` : null, ctx.sellers)
-      c = r.candidatos.find((x) => x.ean === p.ean)
+      c = r.candidatos.find(mismo)
     }
     return c ? {
       presentacion_id: p.presentacion_id, tienda: p.tienda, region: ctx.region,
@@ -336,7 +340,7 @@ Deno.serve(async (req) => {
     return respuesta(origin, 400, false, null, 'json', 'Solicitud inválida.')
   }
   const accion = texto(p.a, 32)
-  // Cada tienda consultada cuesta lo mismo: la cuenta sigue el total de tiendas en línea (con Metro son 4), no un número fijo.
+  // Cada tienda consultada cuesta lo mismo: la cuenta sigue el total de tiendas en línea (Éxito, Olímpica y D1; Metro y Ara son de precio manual), no un número fijo.
   const nTiendas = Array.isArray(p.tiendas) ? Math.min(TIENDAS_VTEX.length, p.tiendas.length) : 2
   const unidades = accion === 'buscarVarios'
     ? Math.max(1, Math.min(MAX_LOTE, Array.isArray(p.items) ? p.items.length : 1)) * nTiendas + 3 * nTiendas

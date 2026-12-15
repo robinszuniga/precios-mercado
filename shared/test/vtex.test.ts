@@ -196,3 +196,15 @@ describe('plan de actualización', () => {
     expect(procesarRespuesta(pet, 403, '', olim, undefined, AHORA).tipo).toBe('error')
   })
 })
+
+describe('plan de actualización: EAN con ceros adelante (auditoría dic-2026)', () => {
+  it('por EAN, reconoce el producto aunque la tienda lo guarde en forma GTIN-14', () => {
+    const p = pres('pe', 'EXITO', 1000, { ean: '7702001023456', auto: true })
+    const [pet] = planificarPeticiones([p], {})
+    const cuerpo = JSON.stringify([
+      productoVtex({ nombre: 'Otro 1 kg', skus: [{ itemId: '10', ean: '7702001999999', sellers: [{ sellerId: '1', def: true, price: 9000 }] }] }),
+      productoVtex({ nombre: 'Arroz 1 kg', skus: [{ itemId: '11', ean: '07702001023456', sellers: [{ sellerId: '1', def: true, price: 5000 }] }] }),
+    ])
+    expect(procesarRespuesta(pet, 200, cuerpo, p, undefined, AHORA)).toMatchObject({ tipo: 'obs', obs: { precio: 5000 } })
+  })
+})

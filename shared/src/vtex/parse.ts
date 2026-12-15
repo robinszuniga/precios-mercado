@@ -75,14 +75,22 @@ function contenidoPum(p: Json): ContenidoDetectado | null {
     else if (kn.includes('unidad')) unidad = primero(v).toLowerCase()
   }
   if (!factor || !unidad) return null
-  const u = unidad.normalize('NFD').replace(/[̀-ͯ]/g, '')
-  if (/^(kg|kilo)/.test(u)) return { valor: factor * 1000, unidad: 'g', fuente: 'pum', confianza: 'media' }
-  if (/^(g|gr|gramo)/.test(u)) return { valor: factor, unidad: 'g', fuente: 'pum', confianza: 'media' }
-  if (/^(ml|mililitro|cc)/.test(u)) return { valor: factor, unidad: 'ml', fuente: 'pum', confianza: 'media' }
-  if (/^(l|lt|litro)/.test(u)) return { valor: factor * 1000, unidad: 'ml', fuente: 'pum', confianza: 'media' }
-  if (/^(u|und|unid)/.test(u)) return { valor: factor, unidad: 'unidad', fuente: 'pum', confianza: 'media' }
-  return null
+  // La palabra entera, no su primera letra: «lb» no es litro, «galón» no es gramo, «lata» no es litro.
+  const palabra = unidad.normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/^[a-z]+/)?.[0] ?? ''
+  const u = UNIDADES_PUM[palabra]
+  return u ? { valor: factor * u.factor, unidad: u.unidad, fuente: 'pum', confianza: 'media' } : null
 }
+
+const UNIDADES_PUM: Record<string, { unidad: UnidadBase; factor: number }> = (() => {
+  const t: Record<string, { unidad: UnidadBase; factor: number }> = {}
+  const poner = (palabras: string[], unidad: UnidadBase, factor: number) => { for (const p of palabras) t[p] = { unidad, factor } }
+  poner(['kg', 'kgs', 'kilo', 'kilos', 'kilogramo', 'kilogramos'], 'g', 1000)
+  poner(['g', 'gr', 'grs', 'gramo', 'gramos'], 'g', 1)
+  poner(['ml', 'mililitro', 'mililitros', 'cc'], 'ml', 1)
+  poner(['l', 'lt', 'lts', 'litro', 'litros'], 'ml', 1000)
+  poner(['u', 'un', 'und', 'unds', 'unid', 'unidad', 'unidades'], 'unidad', 1)
+  return t
+})()
 
 /** measurementUnit × unitMultiplier: útil para frutas y granel ("kg" × 0.5 = se vende por 500 g). */
 function contenidoMedida(item: Json): ContenidoDetectado | null {
