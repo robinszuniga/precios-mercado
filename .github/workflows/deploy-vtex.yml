@@ -30,4 +30,5 @@ jobs:
       - name: Desplegar vtex
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: supabase functions deploy vtex --project-ref ptsqflcptsgocqianklh
+        # Sin terminal la CLI no puede pedir confirmación: sin --yes se detiene sin desplegar.
+        run: supabase functions deploy vtex --project-ref ptsqflcptsgocqianklh --yes
