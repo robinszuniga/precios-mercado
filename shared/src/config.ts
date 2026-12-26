@@ -21,6 +21,8 @@ export interface Config {
   vigencias: Vigencias
   alertaPresupuesto: number
   ahorroMinimoTienda: number
+  /** Cuánto se quiere ahorrar al mes comparando tiendas ($); 0 = sin meta. */
+  metaAhorroMes: number
   ubicacion: Ubicacion
   espaciadoMs: number
   horaTrigger: number
@@ -37,6 +39,7 @@ export const CONFIG_POR_DEFECTO: Record<string, string> = {
   vigencia_tienda_max_dias: '60',
   alerta_presupuesto: '0.85',
   ahorro_minimo_tienda: '3000',
+  meta_ahorro_mes: '0',
   ubicacion: JSON.stringify({ cp: '440001', lon: -72.907, lat: 11.544 }),
   espaciado_ms: '1500',
   hora_trigger: '6',
@@ -69,6 +72,7 @@ export function leerConfig(filas: readonly Pick<FilaConfig, 'clave' | 'valor'>[]
     },
     alertaPresupuesto: num(m.get('alerta_presupuesto'), 0.85),
     ahorroMinimoTienda: num(m.get('ahorro_minimo_tienda'), 3000),
+    metaAhorroMes: Math.max(0, num(m.get('meta_ahorro_mes'), 0)),
     ubicacion: json(m.get('ubicacion'), { cp: '440001', lon: -72.907, lat: 11.544 }),
     espaciadoMs: num(m.get('espaciado_ms'), 1500),
     horaTrigger: num(m.get('hora_trigger'), 6),

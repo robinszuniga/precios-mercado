@@ -168,6 +168,10 @@ Además:
 - **Novedades** (arriba en *Productos*): lo que bajó o subió 5 % o más en los últimos días en los precios de internet (los que traes con «Traer precios» o los que
   llegan de otro de tus celulares; lo que anotas tú en la góndola no cuenta) y lo
   que sueles comprar cada tanto y ya te toca, con "+ Agregar". Se calcula en el celular a partir de tus compras cerradas.
+- **Mis números** (en *Historial*): cuántas compras cerradas llevas, cuánto ahorraste frente a comprar todo en una sola tienda (solo cuentan las
+  compras comparadas por completo; las demás se dicen aparte), cuántos precios de la góndola anotaste en los últimos 14 días y hace cuánto
+  trajiste precios de internet. Es la forma de saber si la app de verdad te ahorra. Si fijas una **meta de ahorro al mes** (*Ajustes → Reglas*),
+  muestra cómo vas este mes contra ella. Todo se calcula en el celular, con lo que ya está guardado; no se envía nada.
 - **Anotar precios en la tienda** (en *Plan* y *Compra*): eliges la tienda, escaneas el código de barras con la
   cámara y escribes el precio. Un código que ya conoces en otra tienda (la marca es la misma en Olímpica y en D1)
   se reconoce con su tamaño; uno nuevo lo busca en internet, eliges a cuál de tus productos corresponde y de paso

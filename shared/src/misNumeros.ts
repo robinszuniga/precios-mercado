@@ -4,6 +4,8 @@ import type { Tienda } from './tiendas.ts'
 const DIA_MS = 86_400_000
 /** Día calendario en Bogotá (UTC-5): un precio traído a las 11 p. m. ya es «de ayer» a las 7 a. m. del día siguiente. */
 const diaBogota = (ms: number) => Math.floor((ms - 5 * 3_600_000) / DIA_MS)
+/** «2026-12» del mes de Bogotá en el que cae ese instante. */
+const mesBogota = (ms: number) => new Date(ms - 5 * 3_600_000).toISOString().slice(0, 7)
 
 /** Lo que de verdad dice si la app sirve: cuánto se usa, cuánto ahorra y qué tan frescos están sus datos. Todo sale de lo ya guardado en el celular. */
 export interface MisNumeros {
@@ -14,6 +16,8 @@ export interface MisNumeros {
    * comparación parcial no se puede afirmar nada). `conPerdida` son las que salieron peor que esa tienda.
    */
   ahorro: { compras: number; total: number; promedio: number; conPerdida: number }
+  /** Este mes (hora de Bogotá): compras cerradas y el ahorro de las comparadas por completo; es lo que se mide contra la meta. */
+  mes: { compras: number; ahorro: number; parciales: number }
   /** Compras con comparación parcial (no suman al ahorro) y compras sin comparación. */
   parciales: number
   sinComparar: number
@@ -41,14 +45,20 @@ export function misNumeros(compras: readonly CompraBase[], precios: readonly Pre
   }).length
 
   const ahorro = { compras: 0, total: 0, promedio: 0, conPerdida: 0 }
+  const mes = { compras: 0, ahorro: 0, parciales: 0 }
+  const mesActual = mesBogota(ahoraMs)
   let parciales = 0
   let sinComparar = 0
   for (const c of cerradas) {
+    const t = Date.parse(c.fecha_cierre || c.fecha_inicio)
+    const esDelMes = !Number.isNaN(t) && mesBogota(t) === mesActual
+    if (esDelMes) mes.compras++
     if (!tieneComparacion(c)) { sinComparar++; continue }
-    if (!comparacionCompleta(c)) { parciales++; continue }
+    if (!comparacionCompleta(c)) { parciales++; if (esDelMes) mes.parciales++; continue }
     ahorro.compras++
     ahorro.total += c.ahorro!
     if (c.ahorro! < 0) ahorro.conPerdida++
+    if (esDelMes) mes.ahorro += c.ahorro!
   }
   ahorro.promedio = ahorro.compras ? Math.round(ahorro.total / ahorro.compras) : 0
 
@@ -62,5 +72,5 @@ export function misNumeros(compras: readonly CompraBase[], precios: readonly Pre
   }
   const diasDesdeInternet = ultimoInternet === -Infinity ? null : Math.max(0, diaBogota(ahoraMs) - diaBogota(ultimoInternet))
 
-  return { compras: { total: cerradas.length, ultimos30 }, ahorro, parciales, sinComparar, gondola14, diasDesdeInternet }
+  return { compras: { total: cerradas.length, ultimos30 }, ahorro, mes, parciales, sinComparar, gondola14, diasDesdeInternet }
 }

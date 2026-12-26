@@ -63,6 +63,7 @@ function Reglas() {
     <Tarjeta className="space-y-3">
       {campo('ahorro_minimo_tienda', 'Cuánto te cuesta ir a otra tienda ($)', c.ahorroMinimoTienda, { ayuda: 'El plan solo te manda a otra tienda si ahorras más que esto (pasaje, tiempo).', cero: true })}
       {campo('alerta_presupuesto', 'Avisarme al llegar al … % del presupuesto', c.alertaPresupuesto, { escala: 100 })}
+      {campo('meta_ahorro_mes', 'Meta de ahorro al mes ($)', c.metaAhorroMes, { ayuda: 'Cuánto quieres ahorrar al mes comparando tiendas. En Historial → «Mis números» ves cómo vas. Déjala en 0 si no quieres meta.', cero: true })}
       <details>
         <summary className="min-h-11 cursor-pointer py-2 text-sm text-marca">Cuándo un precio se considera viejo</summary>
         <div className="space-y-3 pt-1">

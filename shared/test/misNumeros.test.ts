@@ -22,7 +22,7 @@ describe('comparacionCompleta', () => {
 describe('misNumeros: compras y ahorro', () => {
   it('sin nada guardado, todo en cero y sin inventar', () => {
     expect(misNumeros([], [], AHORA)).toEqual({
-      compras: { total: 0, ultimos30: 0 }, ahorro: { compras: 0, total: 0, promedio: 0, conPerdida: 0 }, parciales: 0, sinComparar: 0, gondola14: {}, diasDesdeInternet: null,
+      compras: { total: 0, ultimos30: 0 }, ahorro: { compras: 0, total: 0, promedio: 0, conPerdida: 0 }, mes: { compras: 0, ahorro: 0, parciales: 0 }, parciales: 0, sinComparar: 0, gondola14: {}, diasDesdeInternet: null,
     })
   })
 
@@ -48,6 +48,23 @@ describe('misNumeros: compras y ahorro', () => {
   it('el cierre sin fecha usa la de inicio; una fecha ilegible no cuenta como reciente', () => {
     const n = misNumeros([compra({ fecha_cierre: '', fecha_inicio: hace(5) }), compra({ fecha_cierre: 'basura', fecha_inicio: 'basura' })], [], AHORA)
     expect(n.compras).toEqual({ total: 2, ultimos30: 1 })
+  })
+})
+
+describe('misNumeros: este mes (para la meta)', () => {
+  it('suma solo las compras de este mes comparadas por completo, en hora de Bogotá, y cuenta aparte las parciales', () => {
+    const n = misNumeros([
+      compra({ fecha_cierre: '2026-12-03T10:00:00.000-05:00', ahorro: 9000 }),
+      compra({ fecha_cierre: '2026-12-20T10:00:00.000-05:00', ahorro: -2000 }),
+      compra({ fecha_cierre: '2026-12-21T10:00:00.000-05:00', ahorro: 50_000, items_comparados: 1, items_total: 6 }), // parcial
+      compra({ fecha_cierre: '2026-11-30T21:00:00.000-05:00', ahorro: 7000 }), // mes anterior
+      compra({ fecha_cierre: '2026-12-31T22:00:00.000-05:00', ahorro: 4000 }), // todavía diciembre en Bogotá, aunque ya sea enero en UTC
+    ], [], AHORA)
+    expect(n.mes).toEqual({ compras: 4, ahorro: 11_000, parciales: 1 })
+  })
+
+  it('sin compras este mes, todo en cero', () => {
+    expect(misNumeros([compra({ fecha_cierre: '2026-10-01T10:00:00.000-05:00' })], [], AHORA).mes).toEqual({ compras: 0, ahorro: 0, parciales: 0 })
   })
 })
 

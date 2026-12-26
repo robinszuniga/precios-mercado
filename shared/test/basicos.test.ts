@@ -105,10 +105,17 @@ describe('sync y config', () => {
       { clave: 'vigencia_auto_dias', valor: 'basura' },
     ])
     expect(c.alertaPresupuesto).toBe(0.9)
+    expect(c.metaAhorroMes).toBe(0) // sin meta por defecto
     expect(c.vigencias.auto).toBe(3)
     expect(c.regiones.EXITO?.localizada).toBe(true)
     expect(c.autoD1).toBe(true)
     expect(c.ubicacion.cp).toBe('440001')
+  })
+  it('la meta de ahorro al mes: se lee, y un valor raro o negativo cuenta como sin meta', () => {
+    expect(leerConfig([{ clave: 'meta_ahorro_mes', valor: '120000' }]).metaAhorroMes).toBe(120000)
+    expect(leerConfig([{ clave: 'meta_ahorro_mes', valor: 'basura' }]).metaAhorroMes).toBe(0)
+    expect(leerConfig([{ clave: 'meta_ahorro_mes', valor: '-5000' }]).metaAhorroMes).toBe(0)
+    expect(leerConfig([]).metaAhorroMes).toBe(0)
   })
   it('Metro y Ara no son tiendas de internet: no tienen región guardada aunque la configuración traiga una', () => {
     const c = leerConfig([{ clave: 'region.METRO', valor: '{"regionId":null,"channel":"1","sellers":[],"localizada":false,"fecha":"x"}' }])

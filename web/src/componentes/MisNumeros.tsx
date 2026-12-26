@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { misNumeros } from '@shared/misNumeros.ts'
 import { INFO_TIENDAS, TIENDAS } from '@shared/tiendas.ts'
+import { useCatalogo } from '../datos/consultas.ts'
 import { db } from '../datos/db.ts'
 import { pesos, Tarjeta } from './ui.tsx'
 
@@ -11,18 +12,36 @@ const hace = (dias: number) => (dias === 0 ? 'hoy' : dias === 1 ? 'ayer' : `hace
  * guardado en el celular; no se envía nada. El ahorro cuenta solo las compras cuya comparación cubrió todo lo comprado.
  */
 export function MisNumeros({ className = '' }: { className?: string }) {
+  const cat = useCatalogo()
   const datos = useLiveQuery(async () => {
     const [compras, precios] = await Promise.all([db.compras.toArray(), db.preciosActuales.toArray()])
     return misNumeros(compras, precios, Date.now())
   }, [])
-  if (!datos) return null
-  const { compras, ahorro, parciales, gondola14, diasDesdeInternet } = datos
+  if (!datos || !cat) return null
+  const { compras, ahorro, mes, parciales, gondola14, diasDesdeInternet } = datos
+  const meta = cat.cfg.metaAhorroMes
   const porTienda = TIENDAS.filter((t) => gondola14[t]).map((t) => `${INFO_TIENDAS[t].nombre} ${gondola14[t]}`)
-  if (!compras.total && !porTienda.length && diasDesdeInternet == null) return null
+  if (!compras.total && !porTienda.length && diasDesdeInternet == null && !(meta > 0)) return null
+  // Avance de este mes contra la meta: solo suma lo comparado por completo (igual que el ahorro de arriba). Una barra con el número escrito.
+  const llevas = Math.max(0, mes.ahorro)
+  const avance = meta > 0 ? Math.min(100, Math.round((llevas / meta) * 100)) : 0
 
   return (
     <Tarjeta className={`space-y-1 text-sm ${className}`}>
       <h2 className="font-semibold">Mis números</h2>
+      {meta > 0 && (
+        <div className="space-y-1">
+          <p>
+            Meta de este mes: <strong>{pesos(llevas)}</strong> de {pesos(meta)} <span className="text-stone-600">({avance} %)</span>
+            {mes.ahorro >= meta && <strong className="text-ok"> · ¡cumplida!</strong>}
+            {mes.ahorro < 0 && <span className="text-peligro"> · este mes vas {pesos(-mes.ahorro)} de más frente a comprar en una sola tienda</span>}
+          </p>
+          <div role="progressbar" aria-label="Avance de la meta de ahorro del mes" aria-valuemin={0} aria-valuemax={100} aria-valuenow={avance} className="h-2 overflow-hidden rounded-full bg-stone-200">
+            <div className={`h-full ${mes.ahorro >= meta ? 'bg-ok' : 'bg-marca'}`} style={{ width: `${avance}%` }} />
+          </div>
+          {mes.parciales > 0 && <p className="text-xs text-stone-600">{mes.parciales} {mes.parciales === 1 ? 'compra de este mes se comparó' : 'compras de este mes se compararon'} solo en parte y no se suma{mes.parciales === 1 ? '' : 'n'}.</p>}
+        </div>
+      )}
       <p>
         <strong>{compras.total}</strong> {compras.total === 1 ? 'compra cerrada' : 'compras cerradas'}
         {compras.total > 0 && <span className="text-stone-600"> · {compras.ultimos30} en los últimos 30 días</span>}

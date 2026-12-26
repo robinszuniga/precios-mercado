@@ -30,6 +30,23 @@ describe('Ajustes · reglas', () => {
   })
 })
 
+describe('Ajustes · meta de ahorro', () => {
+  it('se escribe la meta y queda guardada; con 0 se quita; con texto raro no se guarda', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}')))
+    render(<Ajustes />)
+    const campo = await screen.findByLabelText('Meta de ahorro al mes ($)', {}, { timeout: ESPERA })
+    fireEvent.change(campo, { target: { value: 'mucho' } })
+    fireEvent.blur(campo)
+    expect(await db.config.get('meta_ahorro_mes')).toBeUndefined()
+    fireEvent.change(campo, { target: { value: '120.000' } })
+    fireEvent.blur(campo)
+    await waitFor(async () => expect((await db.config.get('meta_ahorro_mes'))?.valor).toBe('120000'))
+    fireEvent.change(await screen.findByLabelText('Meta de ahorro al mes ($)'), { target: { value: '0' } })
+    fireEvent.blur(screen.getByLabelText('Meta de ahorro al mes ($)'))
+    await waitFor(async () => expect((await db.config.get('meta_ahorro_mes'))?.valor).toBe('0'))
+  })
+})
+
 describe('Ajustes · cambios rechazados', () => {
   it('agrupa los motivos con su cuenta y "Reenviar" los vuelve a poner en la cola', async () => {
     const payload = { cambios: [] }
