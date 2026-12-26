@@ -1,11 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { db, guardarMeta } from './db.ts'
+import { anotarCambios, db } from './db.ts'
 import { agregarALaCompra, asegurarCompra, guardar, nuevaPresentacion, nuevoProducto, observacion, quitarDeLaCompra, registrarObservaciones, restaurarDetalle } from './escritura.ts'
 import { isoBogota } from '@shared/fechas.ts'
 
 beforeEach(async () => {
   await Promise.all(db.tables.map((t) => t.clear()))
-  await guardarMeta('conexion', { url: '', token: '' })
 })
 
 const vivos = async () => (await db.detalle.toArray()).filter((d) => !d.borrado)
@@ -84,5 +83,19 @@ describe('Novedades: los precios de internet que cambian al traerlos', () => {
     await registrarObservaciones([internet(a, 5000, 120), internet(b, 7000, 120)])
     await registrarObservaciones([internet(a, 4500, 60), internet(b, 7000, 60)])
     expect((await db.cambios.toArray()).map((c) => [c.presentacion_id, c.antes, c.despues])).toEqual([[a.presentacion_id, 5000, 4500]])
+  })
+
+  it('con más de 300 cambios se quedan los más grandes, no los últimos por orden de llegada', async () => {
+    const fila = (i: number, precio: number, fecha: string) => ({
+      clave: `p${i}|online`, presentacion_id: `p${i}`, tienda: 'OLIMPICA' as const, origen: 'online' as const, fuente: 'auto' as const, precio, precio_lista: precio,
+      disponible: true, region: 'RIOHACHA' as const, fecha_observado: fecha, fecha_verificado: fecha,
+    })
+    const antes = new Map(Array.from({ length: 400 }, (_, i) => [`p${i}|online`, fila(i, 1000, '2026-09-29T06:00:00.000-05:00')]))
+    const ahora = Array.from({ length: 400 }, (_, i) => fila(i, 1000 + (i + 1) * 10, '2026-09-30T06:00:00.000-05:00'))
+    await anotarCambios(db, ahora, antes)
+    const guardados = await db.cambios.toArray()
+    expect(guardados).toHaveLength(300)
+    expect(guardados.some((c) => c.presentacion_id === 'p399')).toBe(true) // el de mayor variación
+    expect(guardados.some((c) => c.presentacion_id === 'p0')).toBe(false) // el más chico se descarta
   })
 })

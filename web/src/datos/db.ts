@@ -30,7 +30,7 @@ export interface Meta {
   valor: unknown
 }
 
-/** Copia local de todo: la app funciona sin señal y el Sheet es el respaldo. */
+/** Copia local de todo: la app funciona sin señal y la nube (Supabase) es el respaldo. */
 export class BaseLocal extends Dexie {
   config!: EntityTable<FilaConfig, 'clave'>
   categorias!: EntityTable<Categoria, 'categoria_id'>
@@ -102,7 +102,7 @@ export function usarBaseLocal(userId: string | null) {
   db = new BaseLocal(userId ? `precios-mercado-${userId}` : 'precios-mercado')
 }
 
-/** Pestaña del Sheet → tabla local. */
+/** Nombre de la tabla en el esquema compartido → tabla local. */
 export const TABLA_LOCAL: Partial<Record<NombreTabla, keyof BaseLocal & string>> = {
   Config: 'config',
   Categorias: 'categorias',
@@ -169,11 +169,14 @@ const MAX_CAMBIOS_GUARDADOS = 300
  * Anota los precios de internet que cambiaron, para «Novedades»: solo los que de verdad se guardaron, y los más grandes primero.
  * `anteriores` es lo que había (por clave) antes de guardar. Se llama dentro de la misma transacción que guarda los precios (con
  * `cambios` entre sus tablas), tanto al traer precios en este celular como al llegar de otro celular por la nube.
+ * Solo cuentan los precios que se trajeron de internet (origen «online», fuente «auto»): el que la persona anota en la góndola o
+ * el que deja una compra cerrada lo escribió ella, aunque llegue desde otro de sus celulares.
  */
 export async function anotarCambios(base: BaseLocal, guardados: readonly PrecioActual[], anteriores: ReadonlyMap<string, PrecioActual | undefined>): Promise<void> {
   const ahora = Date.now()
   const nuevos: (CambioPrecio & { tam: number })[] = []
   for (const r of guardados) {
+    if (r.origen !== 'online' || r.fuente !== 'auto') continue
     const c = detectarCambio(anteriores.get(r.clave), r)
     if (c) nuevos.push({ presentacion_id: r.presentacion_id, tienda: r.tienda, origen: r.origen, ...c, fecha: ahora, tam: Math.abs(c.despues - c.antes) / c.antes })
   }

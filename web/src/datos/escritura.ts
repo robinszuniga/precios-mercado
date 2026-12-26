@@ -163,8 +163,8 @@ export async function registrarObservaciones(todas: Observacion[]) {
     const r = aplicarObservaciones(mapa, obs)
     if (r.actuales.length) await db.preciosActuales.bulkPut(r.actuales)
     if (r.historial.length) await db.historial.bulkPut(r.historial)
-    // Solo lo que se trajo de internet es una novedad: el precio que la persona anota en la góndola lo escribió ella.
-    await anotarCambios(db, r.actuales.filter((a) => a.fuente === 'auto'), mapa)
+    // Novedades: anotarCambios solo cuenta lo que se trajo de internet (no lo que la persona anota en la góndola).
+    await anotarCambios(db, r.actuales, mapa)
     await encolar('upsert', { cambios: [
       ...obs.map((fila) => ({ tabla: 'Observaciones' as const, fila })),
       ...r.actuales.map((fila) => ({ tabla: 'Precios_actuales' as const, fila: fila as unknown as Record<string, unknown> })),

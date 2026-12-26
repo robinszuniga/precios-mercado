@@ -3,10 +3,9 @@
 App personal (PWA) para comparar el mercado entre **Éxito, Olímpica, D1, Metro y Ara en Riohacha**, llevar el
 presupuesto en vivo mientras compras y saber dónde conviene cada producto.
 
-> **Multiusuario en preparación:** el sitio publicado aún es la versión personal antigua y usa Apps Script. El código local
-> ya guarda los datos por cuenta en Supabase y consulta VTEX mediante una función autenticada del servidor. En esa versión
-> cada persona podrá buscar precios sin crear una hoja ni copiar un token. Falta desplegar la función, configurar Google OAuth
-> y publicar la app; las actualizaciones de precios programadas también quedan pendientes.
+> **Herramienta personal** (decisión del dueño, 26-dic-2026). La usa una persona, en Riohacha. No hay plan de abrirla a otras
+> personas ni de monetizarla; lo que se hace aquí busca que ahorre dinero y no estorbe al comprar. Lo que quedó en pausa está
+> al final de esta página («En pausa»).
 
 - Compara por **precio por kg, litro o unidad**: un paquete de 500 g de D1 se compara justo con uno de 1 kg de Éxito.
 - **El precio que ves en la tienda manda.** El precio online (Éxito, Olímpica y D1; el de D1 siempre sale como nacional porque no atiende Riohacha) es de apoyo y lleva
@@ -22,81 +21,24 @@ presupuesto en vivo mientras compras y saber dónde conviene cada producto.
 | Parte | Qué es |
 |---|---|
 | `web/` | La app: React + Vite + Tailwind, instalable, con IndexedDB (Dexie) y cola de envíos. Se publica en GitHub Pages. |
-| `apps-script/` | Backend heredado de la versión personal: guarda los datos en un Sheet y consulta las tiendas. La versión multiusuario usa Supabase y la función `supabase/functions/vtex/`. |
-| `shared/` | La lógica (precio por unidad, qué precio vale, plan, presupuesto, resumen, conector VTEX). Es la misma en la app, el backend y las pruebas. |
+| `supabase/` | La base de datos en la nube (migraciones SQL, seguridad por fila) y la función `vtex` que consulta los catálogos públicos de las tiendas. |
+| `shared/` | La lógica (precio por unidad, qué precio vale, plan, presupuesto, resumen, conector VTEX). Es la misma en la app, la función del servidor y las pruebas. |
 | `tools/smoke-vtex.ts` | Prueba real de las APIs de Éxito, Olímpica y D1, incluida la región de Riohacha. |
 | `tools/probar-tienda.ts` | Averigua si la tienda en línea de cualquier supermercado VTEX muestra precios de Riohacha o solo nacionales: `node tools/probar-tienda.ts https://www.jumbocolombia.com`. No escribe nada. |
 
-## Instalación de la versión personal antigua
-
-Estas instrucciones son para quienes ya usan la versión publicada anterior. La futura versión multiusuario no pedirá que cada
-persona configure Apps Script ni una hoja. No reutilices una misma hoja/token para varias cuentas.
-
-## Puesta en marcha de la versión personal (Apps Script)
-
-### 1. El Sheet y el backend
-
-1. Crea un Google Sheet nuevo (por ejemplo “Precios Mercado”).
-2. En el Sheet: **Extensiones → Apps Script**.
-3. En el editor, **Configuración del proyecto** (engranaje) → marca **“Mostrar el archivo de manifiesto appsscript.json”**.
-4. Copia el contenido de `Cargador.js` en `Código.gs` (borra lo que traía) y el de `appsscript.json` en
-   `appsscript.json`. Los dos están en el [último release](https://github.com/robinszuniga/precios-mercado/releases/latest)
-   (o en `apps-script/dist/` tras `npm ci && npm run build:gas`). El cargador baja solo el resto del código.
-5. Arriba, elige la función **`inicializarHoja`** y dale **Ejecutar**. Autoriza los permisos
-   (si dice “Google no ha verificado esta app”: *Configuración avanzada → Ir a … (no seguro)*: es tu propio script).
-   Crea las pestañas, la configuración, el trigger diario y el **token**, que aparece en el *Registro de ejecución*. Cópialo.
-6. Ejecuta **`probarTiendas`**. El registro dice si Google puede consultar cada tienda y si cada una tiene precio para
-   Riohacha. D1 queda automático solo si atiende Riohacha.
-7. **Implementar → Nueva implementación → Aplicación web**:
-   - Ejecutar como: **Yo**
-   - Quién tiene acceso: **Cualquier persona** (no “cualquier persona con cuenta de Google”)
-   Copia la URL que termina en `/exec`.
-
-### Actualizaciones del script (automáticas)
-
-En Apps Script solo va el **cargador** (`Cargador.js`, unas 170 líneas). Él baja el `Code.js` de la última versión
-publicada en [Releases](https://github.com/robinszuniga/precios-mercado/releases) (etiquetas `gas-vN`; nunca un cambio
-a medias), lo guarda en las propiedades del script y lo ejecuta. Revisa si hay versión nueva cada mañana, cada 6 horas
-al usar la app y con **Ajustes → Script de Google → Actualizar ahora**. No hace falta la API de Apps Script ni volver a
-implementar: la URL `/exec` y el token no cambian. Si GitHub no responde, sigue con la versión guardada.
-
-**Si pegaste antes el `Code.js` completo**, cámbialo por el cargador una sola vez:
-
-1. En Apps Script abre `Código.gs`, borra todo y pega el `Cargador.js` del
-   [último release](https://github.com/robinszuniga/precios-mercado/releases/latest). Guarda (💾).
-2. Pega también su `appsscript.json` (ya no pide permisos para modificar el proyecto).
-3. Arriba elige **`actualizarme`** → **Ejecutar**. Acepta los permisos si los pide. El registro dice
-   “✔ Instalada la versión gas-vN”.
-4. **Implementar → Gestionar implementaciones → ✏️ → Versión: Nueva versión → Implementar** (la URL no cambia).
-
-Una versión que pida permisos nuevos no se instala sola: *Ajustes → Script de Google* lo avisa.
-
-**Cargador v2** (opcional; el v1 sigue funcionando). Se pega igual que el primero y agrega:
-la huella sha256 del `Code.js` (no se instala un código que no coincida con la de `version.json`), nunca baja de
-versión sola, solo sigue redirecciones a GitHub y reintenta a los 10 minutos si algo falló (el v1 espera 6 horas).
-Se sabe cuál tienes en *Ajustes → Script de Google* o en el registro de `actualizarme`.
-
-**Volver a una versión anterior.** El cargador nunca baja de número: para deshacer una versión, se corrige el código
-en el repositorio y se publica una versión *mayor* (gas-v6 con lo de gas-v4). Si el script quedó inservible, pega el
-`Code.js` de un release bueno en `Código.gs` (como en la primera instalación).
-
-> El cargador ejecuta lo que se publique en los releases de este repositorio: quien pueda publicar aquí puede cambiar
-> el código que corre con tu cuenta de Google. Por eso conviene: verificación en dos pasos con llave de acceso en
-> GitHub, activar *Settings → Releases → Enable release immutability* y no renombrar tu usuario de GitHub (otro podría
-> registrar el nombre viejo). El flujo que publica el script compila sin permiso de escritura y solo un segundo
-> trabajo, que no ejecuta código del proyecto, crea el release.
-
-### 2. La app en el celular
+## Poner la app en el celular
 
 1. Abre `https://robinszuniga.github.io/precios-mercado/` en el celular.
 2. **Instálala primero**:
    - Android (Chrome): menú ⋮ → **Instalar app**.
    - iPhone (Safari): **Compartir → Agregar a inicio**.
-3. Abre la app instalada → **Ajustes** → pega la URL `/exec` y el token → **Guardar y probar**.
+3. Abre la app instalada y **entra con tu cuenta de Google**. Con la misma cuenta, tus otros celulares ven lo mismo.
 
-En iPhone la app instalada no comparte datos con Safari: por eso se configura desde la app instalada.
+En iPhone la app instalada no comparte datos con Safari: entra siempre desde la app instalada. Cuando haya una versión nueva, la app
+avisa y se actualiza al cerrarla del todo y abrirla otra vez (nunca a mitad de una compra). Si usas dos celulares, actualiza los dos
+antes de empezar a anotar algo nuevo en uno.
 
-## Preparar cuentas de usuario (versión multiusuario)
+## La base de datos y la función (Supabase)
 
 En una base de Supabase **vacía**, `supabase/instalar_todo.sql` aplica todas las migraciones de una vez (pegar en SQL Editor → Run; se
 detiene sin tocar nada si ya existe `public.productos`; se regenera con `node tools/instalar-supabase.mjs`).
@@ -128,9 +70,11 @@ npx -y supabase functions deploy vtex
 La función importa código de `shared/` (fuera de `supabase/functions/`); si la CLI no lo empaqueta, el error aparece al
 desplegar, no en producción.
 
-El código de acceso bloquea la app si falta la configuración. Antes de invitar usuarios, hay que aplicar la segunda
-migración de límites, desplegar y probar la función, configurar Google OAuth y publicar el sitio. El código local ya no
-pide la URL/token de Apps Script; la actualización manual de precios sustituye por ahora la tarea diaria antigua.
+La función también se despliega desde GitHub (Actions → **Desplegar Edge Function VTEX** → Run workflow), con el secreto
+`SUPABASE_ACCESS_TOKEN` del repositorio; si ese secreto vence, el despliegue falla con «Invalid access token» y hay que generar uno nuevo
+en Supabase (Account → Access Tokens) y guardarlo en GitHub (Settings → Secrets and variables → Actions). La app se publica sola con cada
+cambio en `main`; la función, no: por eso, si un cambio toca `supabase/functions/` o `shared/`, hay que desplegarla a mano.
+La actualización de precios de internet es manual («Traer precios»): no hay tarea diaria.
 
 **Mapa de tiendas** (Plan → «Ver mapa», ruta `#/mapa`). Muestra dónde queda cada tienda y cuánto cuesta tu lista en cada una, ordena
 las paradas del plan de hoy. Google Maps abre la ruta completa con sus paradas; Waze va a una tienda por vez. Los precios son por cadena, no por local. Las sedes (locales) se
@@ -163,9 +107,8 @@ rechaza); `supabase/diagnostico.sql` avisa («tienda sin METRO») si falta. Una 
 blanco al recibir sus datos: actualiza todos los celulares antes de anotar precios de Metro en uno.
 
 En **Ajustes → Este celular** puedes descargar un respaldo o importar uno. La importación combina los datos con los
-de ese celular: si una fila tiene la misma clave, gana la del archivo; las demás se conservan. La conexión y el token
-de Google no se incluyen ni se cambian. La importación solo restaura datos en el celular; no los envía automáticamente
-al Sheet. Al iniciar sesión, la sincronización de la cuenta restaura los datos privados desde Supabase.
+de ese celular: si una fila tiene la misma clave, gana la del archivo; las demás se conservan. La importación solo restaura datos en el
+celular. Al iniciar sesión, la sincronización de la cuenta restaura los datos privados desde Supabase.
 
 ## Pasar tu lista
 
@@ -241,9 +184,9 @@ La auditoría de experiencia de uso y las capturas antes y después de las mejor
 ```bash
 npm ci
 npm run dev          # app en http://localhost:5173/precios-mercado/
-npm test             # pruebas (shared, apps-script, web)
+npm test             # pruebas (shared, web) y las de integración con un Postgres real
 npm run typecheck
-npm run build        # web/dist y apps-script/dist/Code.js
+npm run build        # web/dist
 npm run smoke        # prueba real contra las tiendas (necesita salida a exito.com, olimpica.com y d1.com.co)
 npm run check:funcion # compila la función del servidor con Deno
 ```
@@ -251,11 +194,30 @@ npm run check:funcion # compila la función del servidor con Deno
 El workflow **Smoke test VTEX** (Actions → Run workflow) hace la misma prueba desde los servidores de GitHub y guarda
 las respuestas como fixtures.
 
-### Si Google no puede consultar las tiendas
+## En pausa (decidido el 26-dic-2026)
 
-Si `probarTiendas` dice que Éxito/Olímpica bloquean a Google (403 o páginas de desafío), el plan B es que una GitHub
-Action consulte los precios cada día y los escriba en el Sheet a través del mismo API (`upsert` de observaciones).
-El conector ya está separado en `shared/src/vtex/` para eso.
+Es una herramienta personal. Para que el trabajo vaya a lo que ahorra dinero, esto queda **en pausa o abandonado** hasta que haya una
+razón concreta para retomarlo:
+
+- **Abrir la app a otras personas**: invitar a un grupo, segunda cuenta, cuotas globales y lo que lista la sección «Si algún día se abre a
+  más personas» de `docs/arquitectura-multiusuario.md`.
+- **Precios de internet de Metro y Jumbo**: investigado el 15-oct-2026; Jumbo no atiende Riohacha. Metro y Ara se anotan en la góndola.
+- **Más tiendas por internet** y **más trabajo en el mapa**.
+- **Rondas de auditoría con agentes sobre la sincronización**, mientras no haya un segundo usuario real.
+- **Consulta diaria de precios desde GitHub Actions** (el «plan B» que había): es lo que más probablemente provoque un bloqueo de las tiendas.
+- **El backend de Google Apps Script** (un Sheet como base, con cargador y releases `gas-vN`): el código se borró el 26-dic-2026 porque la app
+  solo usa Supabase. Sigue entero en la historia de git: el estado final es el commit `d62c476` (para verlo: `git checkout d62c476`); las etiquetas
+  `gas-v3` a `gas-v5` son las versiones que se publicaron (anteriores a los cambios de octubre). Si algún día hace falta, se recupera de ahí.
+
+**Si alguna vez instalaste ese script en tu cuenta de Google, borrar el código no lo apaga.** Sigue corriendo ahí: una implementación web pública, un
+activador diario que consulta las tiendas desde servidores de Google y el cargador, que cada mañana baja y ejecuta lo último que haya en los
+Releases de este repositorio, con permiso sobre tus hojas. Para apagarlo, en tu cuenta de Google (no se puede hacer desde aquí):
+1. En el proyecto de Apps Script: **Implementar → Administrar implementaciones → Archivar** la implementación.
+2. **Activadores** (el reloj, a la izquierda): borrar los de `tareaDiaria`, `continuarPrecios` y los del cargador.
+3. En `myaccount.google.com/permissions`: quitar el acceso del proyecto. Y si no vas a usar más el Sheet, eliminar el proyecto.
+
+Excepción: un fallo que impida comprar o que pierda datos se arregla siempre. Una decisión de la junta que vale la pena recordar:
+antes de sumar una función nueva, mirar «Mis números» (Historial) para saber si la app de verdad se usa y te ahorra.
 
 ## Accesibilidad y letra grande
 
@@ -263,6 +225,6 @@ El conector ya está separado en `shared/src/vtex/` para eso.
   pantalla, los nombres de los productos conservan ancho y la barra de abajo entra completa.
 - Con una hoja abierta (anotar precio, agregar, etc.) lo de atrás queda inerte: el lector de pantalla y el teclado solo
   ven la hoja. Los avisos con “Deshacer” siguen a mano.
-- Si lo último que enviaste lleva más de 15 segundos sin salir (señal “fantasma”: hay conexión pero no responde Google),
-  aparece “N por enviar · sin respuesta de Google”.
+- Si lo último que enviaste lleva más de 15 segundos sin salir (señal “fantasma”: hay conexión pero no responde la nube),
+  aparece “N por enviar · sin respuesta de la nube”.
 

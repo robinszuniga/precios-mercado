@@ -522,6 +522,17 @@ describe('Novedades: precios que cambian al llegar de la nube', () => {
     expect(await db.cambios.count()).toBe(0)
   })
 
+  it('el precio de la góndola o el de una compra cerrada en otro celular no es una novedad: lo escribió la persona', async () => {
+    for (const [fuente, clave] of [['manual', 'pr1|tienda'], ['compra', 'pr1|tienda']] as const) {
+      await db.cambios.clear()
+      await db.preciosActuales.put(fila(5000, '2026-12-01T10:00:00.000-05:00', { origen: 'tienda', fuente, clave }) as never)
+      h.servidor.tablas.set('precios_actuales', [{ user_id: 'u1', ...fila(4000, '2026-12-02T15:00:00+00:00', { origen: 'tienda', fuente, clave }), updated_at: '2026-12-02T15:00:00+00:00', version: 1 }])
+      await sincronizar({ completo: true })
+      expect((await db.preciosActuales.get(clave))?.precio).toBe(4000) // el precio sí se actualiza…
+      expect(await db.cambios.count()).toBe(0) // …pero no sale en «Novedades»
+    }
+  })
+
   it('las filas que no son de precios no anotan nada', async () => {
     h.servidor.tablas.set('productos', [filaProducto(1)])
     await sincronizar({ completo: true })

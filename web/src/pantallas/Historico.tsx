@@ -4,9 +4,11 @@ import { normalizar } from '@shared/contenido.ts'
 import type { PrecioHistorico, Producto } from '@shared/esquema.ts'
 import { formatoNumero } from '@shared/dinero.ts'
 import { aMs, diaBogota } from '@shared/fechas.ts'
+import { comparacionCompleta, tieneComparacion } from '@shared/misNumeros.ts'
 import { INFO_TIENDAS, TIENDAS, esTienda } from '@shared/tiendas.ts'
 import { etiquetaVisible, precioPorUnidad } from '@shared/unidades.ts'
 import { fechaCorta, Grafico, MuestraLinea, type Serie } from '../componentes/Grafico.tsx'
+import { MisNumeros } from '../componentes/MisNumeros.tsx'
 import { Cargando, NombreTienda, pesos, Tarjeta, Titulo, Vacio } from '../componentes/ui.tsx'
 import { useCatalogo, type Catalogo } from '../datos/consultas.ts'
 import { db } from '../datos/db.ts'
@@ -182,7 +184,10 @@ export function Historico({ productoId, compraId }: { productoId?: string; compr
   const mes = diaBogota(ahoraIso()).slice(0, 7)
   const delMes = compras.filter((c) => (c.fecha_cierre || c.fecha_inicio).slice(0, 7) === mes)
   const gastoMes = delMes.reduce((s, c) => s + (c.total_final ?? 0), 0)
-  const ahorroMes = delMes.reduce((s, c) => s + (c.ahorro ?? 0), 0)
+  // El mismo criterio que «Mis números»: el ahorro suma solo las compras cuya comparación cubrió todo lo comprado; las demás se dicen aparte.
+  const conComparacion = delMes.filter(tieneComparacion)
+  const ahorroMes = conComparacion.filter(comparacionCompleta).reduce((s, c) => s + (c.ahorro ?? 0), 0)
+  const parcialesMes = conComparacion.length - conComparacion.filter(comparacionCompleta).length
 
   return (
     <section className="space-y-4">
@@ -192,8 +197,12 @@ export function Historico({ productoId, compraId }: { productoId?: string; compr
           <p className="text-sm text-stone-700">En {MESES[Number(mes.slice(5, 7)) - 1]}: {delMes.length} {delMes.length === 1 ? 'compra' : 'compras'}</p>
           <p className="text-xl font-bold">Gastaste {pesos(gastoMes)}</p>
           {ahorroMes !== 0 && <p className={`font-medium ${ahorroMes > 0 ? 'text-ok' : 'text-peligro'}`}>{ahorroMes > 0 ? `Ahorraste ${pesos(ahorroMes)}` : `${pesos(-ahorroMes)} de más`} comparando tiendas</p>}
+          {parcialesMes > 0 && (
+            <p className="text-xs text-stone-600">{parcialesMes === 1 ? '1 compra se comparó solo en parte y no se suma' : `${parcialesMes} compras se compararon solo en parte y no se suman`} al ahorro.</p>
+          )}
         </Tarjeta>
       )}
+      <MisNumeros />
       <div>
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ver cómo cambia el precio de…" aria-label="Buscar producto para ver cómo cambia su precio" className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5" />
         {encontrados.length > 0 && (

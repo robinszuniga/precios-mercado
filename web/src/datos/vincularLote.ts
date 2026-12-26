@@ -62,7 +62,7 @@ export async function crearDesdeCandidato(producto: Producto, c: Cand, contenido
       ...(vincula ? { sku_id: c.skuId, vtex_product_id: c.productId, url: c.url || previa.url, auto: true, nombre_en_tienda: previa.nombre_en_tienda || c.nombre, marca: previa.marca || c.marca } : {}),
     })
     : await guardar<Presentacion>('Presentaciones', nuevaPresentacion({
-      // Id fijo: si dos celulares vinculan lo mismo, en el Sheet queda una sola fila.
+      // Id fijo: si dos celulares vinculan lo mismo, en la nube queda una sola fila.
       presentacion_id: `auto-${producto.producto_id}-${c.tienda}-${c.skuId}`,
       producto_id: producto.producto_id,
       tienda: c.tienda,
@@ -345,7 +345,7 @@ async function correrAutoBase(opciones: { forzar?: boolean }, cuenta: number): P
     if (estado.fallo && ahora - estado.fallo < (estado.espera ?? HORAS_TRAS_FALLO * 3600_000)) return null
     if ((await compraAbierta())?.estado === 'en_curso') return null
   }
-  // Primero lo último del Sheet: otro celular pudo haber vinculado ya estos productos.
+  // Primero lo último de la nube: otro celular pudo haber vinculado ya estos productos.
   await sincronizar()
   exigirCuenta(cuenta)
   const recientes = (id: string) => ahora - (estado.revisados[id] ?? 0) < DIAS_SIN_REPETIR * 86400_000

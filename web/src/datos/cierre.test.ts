@@ -1,12 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Compra, Observacion } from '@shared/esquema.ts'
 import { cerrarCompra } from './cierre.ts'
-import { db, guardarMeta } from './db.ts'
+import { db } from './db.ts'
 import { guardar, nuevaPresentacion, nuevoDetalle, nuevoProducto } from './escritura.ts'
 
 beforeEach(async () => {
   await Promise.all(db.tables.map((t) => t.clear()))
-  await guardarMeta('conexion', { url: '', token: '' })
 })
 
 describe('cerrar compra', () => {

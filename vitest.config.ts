@@ -10,9 +10,6 @@ export default defineConfig({
         test: { name: 'shared', environment: 'node', include: ['shared/test/**/*.test.ts'] },
       },
       {
-        test: { name: 'apps-script', environment: 'node', include: ['apps-script/test/**/*.test.ts'] },
-      },
-      {
         resolve: { alias: { '@shared': shared } },
         define: { __VERSION__: JSON.stringify('test') },
         test: {

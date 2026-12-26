@@ -1,53 +1,45 @@
-# Arquitectura para varios usuarios
+# Arquitectura: cuentas, nube y consultas de precios
 
-## Experiencia que queremos
+> **Estado (26-dic-2026):** herramienta personal. La arquitectura de abajo está implementada y en uso; lo que se había pensado para
+> **invitar a otras personas** (segunda cuenta, cuotas globales, lo de la sección «Si algún día se abre a más personas») quedó **en pausa** (ver el README, «En pausa»).
+> El backend de Google Apps Script se borró; su código sigue en la historia de git (el estado final es el commit `d62c476`; las etiquetas `gas-v3` a `gas-v5` son sus versiones publicadas).
 
-1. La persona abre la app y entra con su cuenta. No crea un Google Sheet, no publica Apps Script y no copia tokens.
-2. La app guarda su lista, compras, precios e historial en una base de datos en la nube y conserva una copia local para usarla sin señal.
-3. Si quiere sus datos en una hoja de cálculo, descarga un archivo compatible con Google Sheets. Más adelante podemos ofrecer “Crear mi copia en Google Sheets” como opción; no será un requisito para usar la app.
-4. La app puede importar la información de la instalación personal actual para que el cambio no obligue a volver a empezar.
+## Cómo funciona hoy
 
-## Propuesta técnica
+1. La persona abre la app y entra con su cuenta de Google. No hay hoja de cálculo, ni script, ni tokens que copiar.
+2. La app guarda su lista, compras, precios e historial en el celular (IndexedDB, funciona sin señal) y los sincroniza con una base de
+   datos en la nube cuando hay señal. Con la misma cuenta, todos sus celulares ven lo mismo.
+3. Para tener los datos en un archivo, «Ajustes → Este celular» descarga un respaldo (JSON) que también se puede importar.
 
-- **Supabase Auth + PostgreSQL** para cuentas y datos de usuario. La app está construida alrededor de tablas relacionales y sincronización incremental, así que Postgres encaja mejor que guardar listas grandes como documentos.
-- Cada registro privado tendrá `user_id` ligado a `auth.users`. Las políticas de Row Level Security limitarán cada lectura y escritura a `auth.uid()`; las escrituras no confiarán en un `user_id` enviado por el navegador.
-- La app usará la clave pública del proyecto con la sesión del usuario. Una clave `service_role` o equivalente que omita RLS vivirá solo en tareas del servidor; nunca en GitHub Pages, el bundle web ni el dispositivo.
-- Los datos locales de IndexedDB se separarán por cuenta. Cerrar sesión limpiará la sesión y cambiar de cuenta no mostrará datos locales de la cuenta anterior.
-- Las consultas de precios pasan por `supabase/functions/vtex/`, con JWT verificado, acciones y tiendas permitidas, límites por usuario/globales y llamadas solo a los hosts configurados en `shared/src/tiendas.ts`. Las búsquedas usan endpoints públicos de VTEX; cada persona no necesita token de Apps Script.
-- La actualización manual de precios de presentaciones vinculadas ya pasa por la función de VTEX y sincroniza los resultados bajo RLS. La actualización diaria programada de la versión personal anterior todavía no está migrada.
+## Piezas
 
-El código local incluye inicio de sesión Google, IndexedDB separada por id de cuenta, sincronización privada por RLS y consultas de tiendas desde la función VTEX. El proyecto cloud existe, pero su panel todavía no muestra tablas ni migraciones aplicadas, y Google OAuth está desactivado. Falta configurar OAuth, aplicar ambas migraciones, desplegar la función, configurar variables de despliegue y revisar el flujo con dos cuentas. El sitio publicado sigue siendo la versión anterior hasta que se despliegue el cambio.
-
-## Google Sheets
-
-La base de datos de la app será la copia automática y principal. Así evitamos que cada persona haga la configuración avanzada de Apps Script y que un token común dé acceso a los datos de todos.
-
-Para una primera versión sencilla, ofreceremos exportar los datos a CSV (y luego Excel) para abrirlos en Google Sheets. Si los usuarios piden una hoja sincronizada, la app podrá crear un archivo propio en su Drive tras una autorización separada. Usaríamos el alcance limitado `drive.file`, recomendado por Google para los archivos que crea o utiliza la app; no pediremos acceso a todo el Drive. Esa autorización requiere configuración y verificación del producto una sola vez por quien publica la app, no configuración técnica de cada usuario.
-
-La instalación actual de Apps Script seguirá siendo compatible durante la migración. No se reutilizará una misma URL/token/Sheet como almacén de varias cuentas.
-
-## Orden de trabajo
-
-1. Crear un proyecto cloud y configurar Google como proveedor de acceso una sola vez para la app.
-2. Revisar la migración SQL con el esquema real y aplicar las políticas RLS.
-3. Aplicar la migración, habilitar Google y guardar las variables públicas de despliegue.
-4. Probar login, salida, cambio de cuenta, cola offline e importación/restauración con dos cuentas.
-5. Desplegar la función VTEX y probar búsquedas/actualizaciones con límites y sin registrar secretos.
-6. Exportar a CSV para abrir los datos propios en Sheets.
-7. Invitar a un grupo pequeño y publicar solo tras revisar el aislamiento y recuperación.
+- **Supabase Auth + PostgreSQL** para la cuenta y los datos. Cada registro privado lleva `user_id` ligado a `auth.users`, y las políticas de
+  Row Level Security limitan cada lectura y escritura a `auth.uid()`; las escrituras no confían en un `user_id` enviado por el navegador.
+- La app usa la clave pública del proyecto con la sesión de la persona. Una clave `service_role` (que omite RLS) nunca va en GitHub Pages,
+  en el bundle web ni en el celular.
+- Los datos locales de IndexedDB se separan por cuenta: cerrar sesión limpia la sesión y cambiar de cuenta no muestra datos de la anterior.
+- Las consultas de precios pasan por `supabase/functions/vtex/`, con JWT verificado, acciones y tiendas permitidas, límites por usuario y
+  globales, y llamadas solo a los hosts de `shared/src/tiendas.ts` (endpoints públicos de VTEX). Un fallo de una tienda no tumba la
+  consulta de las demás.
+- Los precios de internet se traen a mano («Traer precios») y se sincronizan bajo RLS. No hay tarea diaria programada.
+- La sincronización (`web/src/datos/sync.ts`) usa una cola de envío con versiones por fila, marcas de borrado para productos eliminados y
+  resolución de conflictos; se prueba contra un Postgres real (PGlite) en `web/src/datos/*.integracion.test.ts`.
 
 ## Decisiones de seguridad
 
 - Denegar por defecto: usuarios anónimos no leen ni escriben datos privados.
-- Activar RLS y conceder solo los permisos necesarios en cada tabla; una política sin permisos SQL correctos no basta.
+- RLS activo y solo los permisos necesarios en cada tabla; una política sin permisos SQL correctos no basta.
 - El servidor deriva el propietario de la sesión validada; nunca autoriza por un ID enviado por el cliente.
-- Aplicar límites por cuenta a consultas online y tareas costosas. Proteger tareas programadas con secretos del servidor.
-- No registrar tokens, precios asociados a una cuenta, ni cuerpos completos de sincronización en logs operativos.
-- Probar cada política con más de una cuenta antes de aceptar usuarios reales.
+- Límites por cuenta a las consultas de internet. No se registran tokens, precios asociados a una cuenta ni cuerpos de sincronización en logs.
+
+## Si algún día se abre a más personas (hoy en pausa)
+
+Antes de invitar a nadie: probar login, salida, cambio de cuenta, cola sin señal y restauración con dos cuentas; revisar las políticas con más
+de una cuenta; publicar una página de privacidad; leer los términos de uso de las tiendas (el `robots.txt` de Éxito prohíbe `/api/`) y fijar un
+tope de gasto en Supabase. Hasta entonces, nada de esto se hace.
 
 ## Referencias
 
 - [Supabase Auth](https://supabase.com/docs/guides/auth)
 - [Supabase Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security)
-- [Alcances OAuth de Google Sheets](https://developers.google.com/workspace/sheets/api/scopes)
 - [Precios de Supabase](https://supabase.com/pricing)

@@ -1,12 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { db, guardarMeta } from '../datos/db.ts'
+import { db } from '../datos/db.ts'
 import { compraAbierta, crearCategoria, crearDesdeLista, eliminarProductos, guardar, nuevoProducto } from '../datos/escritura.ts'
 import { PegarLista } from './PegarLista.tsx'
 
 beforeEach(async () => {
   await Promise.all(db.tables.map((t) => t.clear()))
-  await guardarMeta('conexion', { url: '', token: '' })
 })
 
 async function detallesAbiertos() {

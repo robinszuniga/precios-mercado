@@ -1,8 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { TABLAS, type NombreTabla, type PrecioActual, type Producto } from '@shared/esquema.ts'
 import { aMs, esIso, isoBogota } from '@shared/fechas.ts'
-import { conservarOpcionales, ganaRemoto } from '@shared/sync.ts'
-import { llamar, type Conexion } from './api.ts'
+import { ganaRemoto } from '@shared/sync.ts'
 import { anotarCambios, type BaseLocal, CuentaCambiada, db, generacionActual, guardarMeta, leerMeta, propietarioDb, purgarDatosDeProductos, quitarEdicionesPerdidas, sinLoEliminado, TABLA_LOCAL, type EntradaOutbox } from './db.ts'
 import { clienteDeCuenta, supabase } from './supabase.ts'
 
@@ -14,11 +13,6 @@ export interface EstadoSync {
 
 const ESPERAS_MS = [5_000, 15_000, 60_000, 300_000]
 const MAX_CAMBIOS_LOTE = 100
-const ERRORES_DE_CONFIG = new Set(['token_invalido', 'sin_conexion', 'sin_configurar', 'version'])
-
-export async function conexion(): Promise<Conexion> {
-  return leerMeta<Conexion>('conexion', { url: '', token: '' })
-}
 
 async function estado(parcial: Partial<EstadoSync>, base: BaseLocal = db) {
   const previo = await leerMeta<EstadoSync>('estadoSync', { enCurso: false, ultimoOk: null, error: null }, base)
@@ -51,7 +45,6 @@ async function rechazar(entradas: EntradaOutbox[], mensaje: string, base: BaseLo
   })
 }
 
-type ResultadoFila = { id: string; r: string; msg?: string; tabla?: NombreTabla; fila?: Record<string, unknown> }
 
 /** `Observaciones` es una tabla virtual del API anterior: no tiene pestaña propia, pero la nube sí guarda cada observación. */
 type TablaCloudApp = NombreTabla | 'Observaciones'
@@ -213,6 +206,8 @@ async function guardarFilasCloud(ctx: ContextoCuenta, todos: CambioCloud[]) {
 /**
  * El servidor ignora un precio actual más viejo que el que ya tiene (sin avisar). Después de subir, se trae lo que quedó
  * guardado y, si es más nuevo que lo de aquí, se toma: no depende de que la siguiente descarga (por cursor) lo alcance.
+ * Aquí no se anotan «Novedades»: es el caso raro de un envío que llegó tarde y perdió contra otro celular, y la descarga siguiente
+ * ya lo encuentra igual a lo local, así que ese cambio no aparece. Se acepta (anotarlo exigiría saber de dónde venía el precio viejo).
  */
 async function reconciliarPrecios(ctx: ContextoCuenta, claves: string[]) {
   const { data, error, status } = await ctx.cliente.from('precios_actuales').select('*').in('clave', claves)
@@ -603,56 +598,6 @@ async function reenviarRechazadosAhora(): Promise<number> {
   return reenviados
 }
 
-/** Compatibilidad del adaptador anterior. Acceso.tsx bloquea la app si no existe Supabase, así que no se usa en producción. */
-async function vaciarOutboxAppsScript(c: Conexion): Promise<boolean> {
-  if (!c.url || !c.token) return false
-  for (;;) {
-    const listas = (await db.outbox.orderBy('seq').toArray()).filter((e) => e.proximo <= Date.now())
-    if (!listas.length) return true
-    const primera = listas[0]
-    let lote: EntradaOutbox[]
-    let accion: string
-    let params: Record<string, unknown>
-    if (primera.tipo === 'cerrarCompra') {
-      lote = [primera]
-      accion = 'cerrarCompra'
-      params = primera.payload
-    } else {
-      lote = []
-      const cambios: unknown[] = []
-      for (const e of listas) {
-        if (e.tipo !== 'upsert') break
-        const cs = (e.payload.cambios as unknown[]) ?? []
-        if (lote.length && cambios.length + cs.length > MAX_CAMBIOS_LOTE) break
-        lote.push(e)
-        cambios.push(...cs)
-      }
-      accion = 'upsert'
-      params = { cambios }
-    }
-    const r = await llamar<{ resultados: ResultadoFila[] }>(c, accion, params)
-    const seqs = lote.map((e) => e.seq!)
-    if (r.tipo === 'ok') {
-      const errores = r.data.resultados.filter((x) => x.r === 'error')
-      const vigentes = r.data.resultados.filter((x) => x.r === 'antiguo' && x.tabla && x.fila && TABLA_LOCAL[x.tabla])
-      await db.transaction('rw', [db.outbox, db.rechazados, ...vigentes.map((x) => db.table(TABLA_LOCAL[x.tabla!]!))], async () => {
-        for (const x of errores) await db.rechazados.add({ tabla: accion, filaId: x.id, mensaje: x.msg ?? 'error', fecha: Date.now() })
-        for (const x of vigentes) {
-          const tabla = db.table(TABLA_LOCAL[x.tabla!]!)
-          const local = await tabla.get(x.id)
-          if (ganaRemoto(local as { updated_at: string } | undefined, x.fila as { updated_at: string })) await tabla.put(x.fila)
-        }
-        await db.outbox.bulkDelete(seqs)
-      })
-      continue
-    }
-    if (r.tipo === 'desconocido') { await posponer(seqs, r.motivo); return true }
-    if (ERRORES_DE_CONFIG.has(r.codigo)) { await estado({ error: r.mensaje }); return false }
-    if (r.codigo === 'ocupado' || r.codigo === 'interno') { await posponer(seqs, r.mensaje); return true }
-    await rechazar(lote, `${r.codigo}: ${r.mensaje}`)
-  }
-}
-
 /** Las fechas se comparan como instantes: la nube las devuelve en UTC y el celular las guarda en -05:00, y como texto no se ordenan igual. */
 export function actualMasNuevo(local: PrecioActual | undefined, remoto: PrecioActual): boolean {
   if (!local) return true
@@ -661,66 +606,6 @@ export function actualMasNuevo(local: PrecioActual | undefined, remoto: PrecioAc
   // Una fecha ilegible no debe abortar toda la descarga: la remota ilegible no gana; la local ilegible sí se reemplaza.
   if (Number.isNaN(r)) return false
   return Number.isNaN(l) || r >= l
-}
-
-/** Un dato que un script viejo no guarda (la marca) se reenvía a lo sumo una vez cada tanto, no en cada sincronización. */
-const REENVIO_OPCIONALES_MS = 12 * 3600_000
-
-/** Trae lo que cambió en el servidor y lo mezcla: gana el updated_at mayor. */
-export async function traer(c: Conexion, completo = false): Promise<boolean> {
-  const desde = completo ? null : await leerMeta<string | null>('cursor', null)
-  const r = await llamar<{ tablas: Record<string, Record<string, unknown>[]>; cursor: string }>(c, 'pull', { desde })
-  if (r.tipo !== 'ok') {
-    if (r.tipo === 'error') await estado({ error: r.mensaje })
-    return false
-  }
-  const tablasLocales = Object.values(TABLA_LOCAL).map((t) => db.table(t!))
-  const reenviar: { tabla: NombreTabla; fila: Record<string, unknown> }[] = []
-  await db.transaction('rw', [...tablasLocales, db.meta, db.cambios, db.outbox], async () => {
-    const ahoraMs = Date.now()
-    const enviadas = { ...((await db.meta.get('reenviosOpcionales'))?.valor as Record<string, number> | undefined) }
-    let tocoEnviadas = false
-    for (const k of Object.keys(enviadas)) if (ahoraMs - enviadas[k] >= REENVIO_OPCIONALES_MS) { delete enviadas[k]; tocoEnviadas = true }
-    for (const [nombre, filas] of Object.entries(r.data.tablas)) {
-      const local = TABLA_LOCAL[nombre as NombreTabla]
-      if (!local || !filas.length) continue
-      const tabla = db.table(local)
-      const idCol = TABLAS[nombre as NombreTabla].id
-      const existentes = await tabla.bulkGet(filas.map((f) => f[idCol] as string))
-      const aGuardar: Record<string, unknown>[] = []
-      filas.forEach((f, i) => {
-        const e = existentes[i] as Record<string, unknown> | undefined
-        if (nombre === 'Precios_actuales') {
-          if (actualMasNuevo(e as unknown as PrecioActual, f as unknown as PrecioActual)) aGuardar.push(f)
-          return
-        }
-        if (!('updated_at' in TABLAS[nombre as NombreTabla].cols)) { aGuardar.push(f); return }
-        if (!ganaRemoto(e as { updated_at: string } | undefined, f as { updated_at: string })) return
-        // Un script viejo no guarda la marca: no se la quitamos al celular, y se vuelve a enviar cuando se pueda.
-        const m = conservarOpcionales(nombre as NombreTabla, e as { updated_at: string } | undefined, f as { updated_at: string })
-        if (m.reenviar) {
-          // Ya se reenvió hace poco y el servidor volvió a descartarlo: se deja lo local como está (sin otro envío ni
-          // otro updated_at). Sin esto, con un script viejo cada sincronización repetiría el ciclo para siempre.
-          const clave = `${nombre}:${f[idCol]}`
-          if (enviadas[clave] != null) return
-          enviadas[clave] = ahoraMs
-          tocoEnviadas = true
-          const fila = { ...m.fila, updated_at: ahoraIso() }
-          aGuardar.push(fila)
-          reenviar.push({ tabla: nombre as NombreTabla, fila })
-        } else aGuardar.push(f)
-      })
-      if (aGuardar.length) await tabla.bulkPut(aGuardar)
-      if (nombre === 'Precios_actuales') {
-        const antes = new Map((existentes as (PrecioActual | undefined)[]).map((x, i) => [(filas[i] as unknown as PrecioActual).clave, x]))
-        await anotarCambios(db, aGuardar as unknown as PrecioActual[], antes)
-      }
-    }
-    for (const x of reenviar) await encolar('upsert', { cambios: [x] })
-    if (tocoEnviadas) await db.meta.put({ clave: 'reenviosOpcionales', valor: enviadas })
-    await db.meta.put({ clave: 'cursor', valor: r.data.cursor })
-  })
-  return true
 }
 
 const TAM_PAGINA = 500
@@ -901,32 +786,25 @@ export function sincronizar(opciones: { completo?: boolean } = {}): Promise<void
   if (enCurso) return enCurso
   enCurso = (async () => {
     try {
+      // Sin Supabase configurado, sin sesión o con una base local de otra cuenta (cambio de cuenta en curso), no se sincroniza.
       const ctx = supabase ? await abrirContexto() : null
-      // Con Supabase: sin sesión, o con una base local de otra cuenta (cambio de cuenta en curso), no se sincroniza.
-      if (supabase && !ctx) return
-      const c = supabase ? null : await conexion()
-      if (!supabase && (!c?.url || !c.token)) return
-      const base = ctx?.base ?? db
+      if (!ctx) return
+      const base = ctx.base
       await estado({ enCurso: true }, base)
       try {
-        if (ctx) {
-          if (await vaciarOutbox(ctx) && await traerCloud(ctx, opciones.completo)) await estado({ ultimoOk: Date.now(), error: await avisoRechazados(ctx) }, base)
-        } else {
-          const ok = await vaciarOutboxAppsScript(c!)
-          if (ok && await traer(c!, opciones.completo)) await estado({ ultimoOk: Date.now(), error: null })
-        }
+        if (await vaciarOutbox(ctx) && await traerCloud(ctx, opciones.completo)) await estado({ ultimoOk: Date.now(), error: await avisoRechazados(ctx) }, base)
       } catch (e) {
         // Si la cuenta cambió, la base puede estar cerrada y el error no es de esta sesión: se descarta.
-        if (!ctx || vigente(ctx)) await estado({ error: String(e) }, base).catch(() => undefined)
+        if (vigente(ctx)) await estado({ error: String(e) }, base).catch(() => undefined)
       } finally {
         await estado({ enCurso: false }, base).catch(() => undefined)
       }
     } finally {
-      // Siempre se libera, también cuando todavía no hay conexión configurada.
+      // Siempre se libera, también cuando todavía no hay sesión.
       enCurso = null
     }
     // Ya liberado (reenviar vuelve a sincronizar): la reparación corre aparte, nunca dentro de esta ronda.
-    if (supabase) setTimeout(() => void repararSiHaceFalta().catch(() => undefined), 0)
+    setTimeout(() => void repararSiHaceFalta().catch(() => undefined), 0)
   })()
   return enCurso
 }
