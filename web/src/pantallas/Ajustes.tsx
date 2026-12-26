@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { mensajeDeTienda } from '@shared/vtex/mensajes.ts'
 import type { RegionGuardada } from '@shared/config.ts'
 import { formatoNumero } from '@shared/dinero.ts'
 import { productoEliminado, type Producto } from '@shared/esquema.ts'
@@ -165,7 +166,7 @@ function Regiones() {
     if (r.tipo === 'ok' && r.data.region) {
       await guardarConfig(`region.${t}`, JSON.stringify(r.data.region))
       setMsg(`${INFO_TIENDAS[t].nombre}: ${r.data.region.localizada ? 'atiende Riohacha' : 'precio nacional'}`)
-    } else setMsg(r.tipo === 'error' ? r.mensaje : 'Sin respuesta. Inténtalo de nuevo con conexión.')
+    } else setMsg(r.tipo === 'error' ? mensajeDeTienda(r.mensaje, t) : 'Sin respuesta. Inténtalo de nuevo con conexión.')
   }
   return (
     <Tarjeta className="space-y-1 text-sm">

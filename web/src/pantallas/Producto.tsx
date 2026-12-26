@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import { mensajeDeTienda } from '@shared/vtex/mensajes.ts'
 import type { Presentacion } from '@shared/esquema.ts'
 import { diasEntre } from '@shared/fechas.ts'
-import { INFO_TIENDAS, TIENDAS, type Tienda } from '@shared/tiendas.ts'
+import { esTiendaVtex, INFO_TIENDAS, TIENDAS, type Tienda } from '@shared/tiendas.ts'
 import { etiquetaVisible, formatoCantidadVisible, precioPorUnidad } from '@shared/unidades.ts'
 import { ir } from '../app/ruta.ts'
 import { EliminarProductos } from '../componentes/EliminarProductos.tsx'
@@ -129,7 +130,7 @@ export function DetalleProducto({ id }: { id: string }) {
                 <div className="truncate">{describirPresentacion(p, producto)}</div>
                 <div className="text-xs text-stone-600">
                   {p.auto ? (p.tienda === 'D1' ? 'automático si D1 atiende Riohacha' : 'se actualiza solo desde internet') : 'lo anotas tú'}
-                  {p.ultimo_error && <span className="text-peligro"> · {p.ultimo_error}</span>}
+                  {p.ultimo_error && <span className="text-peligro"> · {esTiendaVtex(p.tienda) ? mensajeDeTienda(p.ultimo_error, p.tienda) : p.ultimo_error}</span>}
                 </div>
               </div>
               <Boton variante="fantasma" className="shrink-0 text-stone-700" onClick={() => setDialogo({ quitar: p })} aria-label={`Quitar ${describirPresentacion(p, producto)} de ${INFO_TIENDAS[p.tienda].nombre}`}>

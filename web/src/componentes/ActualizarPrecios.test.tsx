@@ -61,6 +61,17 @@ describe('Traer precios', () => {
     expect(h.llamadas.flat().some((x) => primeras.has(x.id))).toBe(false)
   })
 
+  it('si Éxito no deja consultar, lo dice una sola vez y manda al estante', async () => {
+    await sembrar(2)
+    h.respuestas = [{ tipo: 'ok', data: { resultados: ['p00', 'p01'].map((id) => ({ presentacion_id: id, tienda: 'EXITO', error: 'No se pudo consultar la región de Éxito.' })) } }]
+    render(<ActualizarPrecios />)
+    const boton = await screen.findByRole('button', { name: /Traer precios/ }, { timeout: ESPERA })
+    await vi.waitFor(() => expect(boton).toBeEnabled(), { timeout: ESPERA })
+    fireEvent.click(boton)
+    const aviso = await screen.findByText(/2 no se pudieron actualizar\. Éxito no está dejando consultar/, {}, { timeout: ESPERA })
+    expect(aviso.textContent!.match(/no está dejando/g)).toHaveLength(1)
+  })
+
   it('«ya están al día» solo si de verdad había algo que consultar y estaba fresco; con todo archivado no lo dice', async () => {
     const [p] = await guardar('Productos', nuevoProducto({ nombre: 'Viejo', activo: false }))
     await guardar('Presentaciones', { ...nuevaPresentacion({ producto_id: p.producto_id, tienda: 'EXITO', sku_id: '1', auto: true }), presentacion_id: 'x1' })

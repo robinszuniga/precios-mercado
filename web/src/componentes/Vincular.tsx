@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { mensajeDeTienda } from '@shared/vtex/mensajes.ts'
 import { contenidoCompatible, parseContenido } from '@shared/contenido.ts'
 import type { Presentacion, Producto } from '@shared/esquema.ts'
 import { INFO_TIENDAS, TIENDAS_VTEX, type TiendaVtex } from '@shared/tiendas.ts'
@@ -52,7 +53,7 @@ export function Vincular({ producto, yaVinculadas, onListo }: { producto: Produc
     setBuscando(false)
     if (r.tipo === 'ok') {
       destino(r.data.candidatos)
-      if (r.data.errores.length) setError(r.data.errores.join(' · '))
+      if (r.data.errores.length) setError(r.data.errores.map((e) => mensajeDeTienda(e)).join(' · '))
     } else setError(r.tipo === 'error' ? r.mensaje : `Sin respuesta (${r.motivo}). ¿Hay señal?`)
   }
 
@@ -70,7 +71,7 @@ export function Vincular({ producto, yaVinculadas, onListo }: { producto: Produc
     return (
       <div className="space-y-3">
         <p className="text-sm text-stone-600">Listo. Con el mismo código de barras encontré esto en las otras tiendas:</p>
-        {pendientes.length === 0 && <p className="text-stone-700">No aparece en las otras tiendas online.</p>}
+        {pendientes.length === 0 && !error && <p className="text-stone-700">No aparece en las otras tiendas online.</p>}
         <ul className="divide-y divide-stone-100">
           {pendientes.map((o) => (
             <li key={`${o.tienda}-${o.skuId}`} className="flex items-center justify-between gap-2 py-2">
@@ -133,7 +134,7 @@ export function Vincular({ producto, yaVinculadas, onListo }: { producto: Produc
         <Boton type="submit" disabled={buscando || !q.trim()}>{buscando ? '…' : 'Buscar'}</Boton>
       </form>
       {error && <p role="alert" className="text-sm font-medium text-peligro">{error}</p>}
-      {cands && cands.length === 0 && <p className="text-stone-700">Nada. Prueba con marca y tamaño (ej. “arroz diana 1000”).</p>}
+      {cands && cands.length === 0 && !error && <p className="text-stone-700">Nada. Prueba con marca y tamaño (ej. “arroz diana 1000”).</p>}
       {cands && (
         <ul className="max-h-[50vh] divide-y divide-stone-100 overflow-y-auto">
           {cands.map((c) => (

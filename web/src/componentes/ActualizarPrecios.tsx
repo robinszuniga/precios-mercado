@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { esTiendaVtex, type TiendaVtex } from '@shared/tiendas.ts'
+import { avisoNoDeja, tiendaNoDeja } from '@shared/vtex/mensajes.ts'
 import type { Presentacion } from '@shared/esquema.ts'
 import { useCatalogo } from '../datos/consultas.ts'
 import { CuentaCambiada, db, exigirCuenta, generacionActual } from '../datos/db.ts'
@@ -42,6 +44,7 @@ export function ActualizarPrecios() {
       const pendientes = presentacionesPorActualizar(todas, productos, precios, Date.now())
       let actualizadas = 0
       let errores = 0
+      const noDejan = new Set<TiendaVtex>()
       // Lo que quedó sin consultar porque el servidor pidió esperar (no son errores: se pide de nuevo en un minuto).
       let faltan = 0
       for (let i = 0; i < pendientes.length; i += LOTE) {
@@ -65,6 +68,7 @@ export function ActualizarPrecios() {
           if (!(await db.presentaciones.get(p.presentacion_id))) continue
           if (resultado.error) {
             errores++
+            if (esTiendaVtex(p.tienda) && tiendaNoDeja(resultado.error)) noDejan.add(p.tienda)
             await guardar<Presentacion>('Presentaciones', { ...p, ultimo_error: `${new Date().toISOString().slice(0, 10)} ${resultado.error}` })
             continue
           }
@@ -91,13 +95,14 @@ export function ActualizarPrecios() {
           actualizadas++
         }
       }
-      setMensaje(faltan
+      const aviso = [...noDejan].map((t) => ` ${avisoNoDeja(t)}`).join('')
+      setMensaje((faltan
         ? `Se consultaron ${actualizadas}; faltan ${faltan}${errores ? ` (y ${errores} no se pudieron actualizar)` : ''}. Espera un minuto y toca de nuevo: sigue por las que faltan.`
         : actualizadas || errores
           ? `Listo: ${actualizadas} precios consultados${errores ? `; ${errores} no se pudieron actualizar` : ''}.`
           : pendientes.length === 0 && presentacionesPorActualizar(todas, productos, precios, Infinity).length > 0
             ? 'Los precios de internet ya están al día (se consultaron hace menos de 10 minutos).'
-            : 'No hay presentaciones online para actualizar todavía.')
+            : 'No hay presentaciones online para actualizar todavía.') + aviso)
     } catch (e) {
       setMensaje(e instanceof CuentaCambiada
         ? 'La cuenta cambió: se canceló la búsqueda de precios.'
