@@ -475,6 +475,60 @@ describe('descarga de la nube', () => {
   })
 })
 
+describe('Novedades: precios que cambian al llegar de la nube', () => {
+  const fila = (precio: number, fecha: string, extra: Record<string, unknown> = {}) => ({
+    clave: 'pr1|online', presentacion_id: 'pr1', tienda: 'EXITO', origen: 'online', fuente: 'auto', precio, precio_lista: null,
+    disponible: true, region: 'DEFAULT', fecha_observado: fecha, fecha_verificado: fecha, ...extra,
+  })
+  const enLaNube = (precio: number, fecha: string, extra: Record<string, unknown> = {}) =>
+    h.servidor.tablas.set('precios_actuales', [{ user_id: 'u1', ...fila(precio, fecha, extra), updated_at: fecha, version: 1 }])
+  const resumen = async () => (await db.cambios.toArray()).map(({ id: _id, fecha: _f, ...c }) => c)
+
+  beforeEach(async () => {
+    await db.presentaciones.put({ presentacion_id: 'pr1', producto_id: 'p1', tienda: 'EXITO', activo: true } as never)
+  })
+
+  it('un precio de internet que otro celular dejó más barato se anota con su antes y su después', async () => {
+    await db.preciosActuales.put(fila(5000, '2026-12-01T10:00:00.000-05:00') as never)
+    enLaNube(4000, '2026-12-02T15:00:00+00:00')
+    await sincronizar({ completo: true })
+    expect((await db.preciosActuales.get('pr1|online'))?.precio).toBe(4000)
+    expect(await resumen()).toEqual([{ presentacion_id: 'pr1', tienda: 'EXITO', origen: 'online', antes: 5000, despues: 4000 }])
+  })
+
+  it('la primera vez que llega un precio (no hay con qué compararlo) no anota nada; el mismo otra vez, tampoco', async () => {
+    enLaNube(4000, '2026-12-02T15:00:00+00:00')
+    await sincronizar({ completo: true })
+    expect((await db.preciosActuales.get('pr1|online'))?.precio).toBe(4000)
+    await sincronizar({ completo: true })
+    await sincronizar({ completo: true })
+    expect(await db.cambios.count()).toBe(0)
+  })
+
+  it('el cambio se anota una sola vez aunque la descarga repita la fila (el cursor retrocede unos segundos)', async () => {
+    await db.preciosActuales.put(fila(5000, '2026-12-01T10:00:00.000-05:00') as never)
+    enLaNube(4000, '2026-12-02T15:00:00+00:00')
+    await sincronizar({ completo: true })
+    await sincronizar({ completo: true })
+    await sincronizar()
+    expect(await db.cambios.count()).toBe(1)
+  })
+
+  it('una copia más vieja que la que ya tiene el celular no se guarda ni se anota como cambio', async () => {
+    await db.preciosActuales.put(fila(5000, '2026-12-03T10:00:00.000-05:00') as never)
+    enLaNube(4000, '2026-12-02T15:00:00+00:00') // más vieja
+    await sincronizar({ completo: true })
+    expect((await db.preciosActuales.get('pr1|online'))?.precio).toBe(5000)
+    expect(await db.cambios.count()).toBe(0)
+  })
+
+  it('las filas que no son de precios no anotan nada', async () => {
+    h.servidor.tablas.set('productos', [filaProducto(1)])
+    await sincronizar({ completo: true })
+    expect(await db.cambios.count()).toBe(0)
+  })
+})
+
 describe('cambio de cuenta durante una sincronización', () => {
   const pausa = () => {
     let soltar!: () => void

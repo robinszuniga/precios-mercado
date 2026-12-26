@@ -1,10 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { TABLAS, type NombreTabla, type PrecioActual, type Producto } from '@shared/esquema.ts'
 import { aMs, esIso, isoBogota } from '@shared/fechas.ts'
-import { detectarCambio, type CambioPrecio } from '@shared/novedades.ts'
 import { conservarOpcionales, ganaRemoto } from '@shared/sync.ts'
 import { llamar, type Conexion } from './api.ts'
-import { type BaseLocal, CuentaCambiada, db, generacionActual, guardarMeta, leerMeta, propietarioDb, purgarDatosDeProductos, quitarEdicionesPerdidas, sinLoEliminado, TABLA_LOCAL, type EntradaOutbox } from './db.ts'
+import { anotarCambios, type BaseLocal, CuentaCambiada, db, generacionActual, guardarMeta, leerMeta, propietarioDb, purgarDatosDeProductos, quitarEdicionesPerdidas, sinLoEliminado, TABLA_LOCAL, type EntradaOutbox } from './db.ts'
 import { clienteDeCuenta, supabase } from './supabase.ts'
 
 export interface EstadoSync {
@@ -664,24 +663,8 @@ export function actualMasNuevo(local: PrecioActual | undefined, remoto: PrecioAc
   return Number.isNaN(l) || r >= l
 }
 
-const MAX_CAMBIOS_GUARDADOS = 300
 /** Un dato que un script viejo no guarda (la marca) se reenvía a lo sumo una vez cada tanto, no en cada sincronización. */
 const REENVIO_OPCIONALES_MS = 12 * 3600_000
-
-/** Anota los precios que cambiaron (para "Novedades"): solo los que de verdad se guardaron, los más grandes primero. */
-async function anotarCambios(guardados: PrecioActual[], anteriores: Map<string, PrecioActual | undefined>) {
-  const ahora = Date.now()
-  const nuevos: (CambioPrecio & { tam: number })[] = []
-  for (const r of guardados) {
-    const c = detectarCambio(anteriores.get(r.clave), r)
-    if (c) nuevos.push({ presentacion_id: r.presentacion_id, tienda: r.tienda, origen: r.origen, ...c, fecha: ahora, tam: Math.abs(c.despues - c.antes) / c.antes })
-  }
-  if (!nuevos.length) return
-  nuevos.sort((a, b) => b.tam - a.tam)
-  await db.cambios.bulkAdd(nuevos.slice(0, MAX_CAMBIOS_GUARDADOS).map(({ tam: _tam, ...c }) => c))
-  const sobran = (await db.cambios.count()) - MAX_CAMBIOS_GUARDADOS
-  if (sobran > 0) await db.cambios.orderBy('fecha').limit(sobran).delete()
-}
 
 /** Trae lo que cambió en el servidor y lo mezcla: gana el updated_at mayor. */
 export async function traer(c: Conexion, completo = false): Promise<boolean> {
@@ -730,7 +713,7 @@ export async function traer(c: Conexion, completo = false): Promise<boolean> {
       if (aGuardar.length) await tabla.bulkPut(aGuardar)
       if (nombre === 'Precios_actuales') {
         const antes = new Map((existentes as (PrecioActual | undefined)[]).map((x, i) => [(filas[i] as unknown as PrecioActual).clave, x]))
-        await anotarCambios(aGuardar as unknown as PrecioActual[], antes)
+        await anotarCambios(db, aGuardar as unknown as PrecioActual[], antes)
       }
     }
     for (const x of reenviar) await encolar('upsert', { cambios: [x] })
@@ -868,6 +851,11 @@ async function traerCloud(ctx: ContextoCuenta, completo = false): Promise<boolea
           if (!comparable || ganaRemoto(previo as { updated_at: string }, fila as { updated_at: string })) aceptar.push(fila)
         })
         if (aceptar.length) await tabla.bulkPut(aceptar)
+        // Un precio de internet que otro celular dejó distinto: es una novedad aquí (sin esto «Novedades» solo se llenaba por Apps Script).
+        if (local === 'preciosActuales' && aceptar.length) {
+          const antes = new Map(lote.map((f, j) => [String(f.clave), actuales[j] as PrecioActual | undefined]))
+          await anotarCambios(base, aceptar as unknown as PrecioActual[], antes)
+        }
         // Otro celular (o este, antes) eliminó un producto: aquí también se va todo lo que dependía de él.
         if (local === 'productos') for (const f of aceptar) if (f.borrado === true) eliminados.add(String(f.producto_id))
       }

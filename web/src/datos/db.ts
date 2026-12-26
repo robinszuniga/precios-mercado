@@ -2,7 +2,7 @@ import Dexie, { type EntityTable } from 'dexie'
 import type {
   Categoria, Compra, Detalle, FilaConfig, NombreTabla, PrecioActual, PrecioHistorico, Presentacion, Producto, ResumenTienda,
 } from '@shared/esquema.ts'
-import type { CambioPrecio } from '@shared/novedades.ts'
+import { detectarCambio, type CambioPrecio } from '@shared/novedades.ts'
 
 export interface EntradaOutbox {
   seq?: number
@@ -161,6 +161,27 @@ export function sinLoEliminado(tipo: string, payload: Record<string, unknown>, p
     if (quedan.length !== filas.length) { filtrado[campo] = quedan; cambio = true }
   }
   return cambio ? filtrado : payload
+}
+
+const MAX_CAMBIOS_GUARDADOS = 300
+
+/**
+ * Anota los precios de internet que cambiaron, para «Novedades»: solo los que de verdad se guardaron, y los más grandes primero.
+ * `anteriores` es lo que había (por clave) antes de guardar. Se llama dentro de la misma transacción que guarda los precios (con
+ * `cambios` entre sus tablas), tanto al traer precios en este celular como al llegar de otro celular por la nube.
+ */
+export async function anotarCambios(base: BaseLocal, guardados: readonly PrecioActual[], anteriores: ReadonlyMap<string, PrecioActual | undefined>): Promise<void> {
+  const ahora = Date.now()
+  const nuevos: (CambioPrecio & { tam: number })[] = []
+  for (const r of guardados) {
+    const c = detectarCambio(anteriores.get(r.clave), r)
+    if (c) nuevos.push({ presentacion_id: r.presentacion_id, tienda: r.tienda, origen: r.origen, ...c, fecha: ahora, tam: Math.abs(c.despues - c.antes) / c.antes })
+  }
+  if (!nuevos.length) return
+  nuevos.sort((a, b) => b.tam - a.tam)
+  await base.cambios.bulkAdd(nuevos.slice(0, MAX_CAMBIOS_GUARDADOS).map(({ tam: _tam, ...c }) => c))
+  const sobran = (await base.cambios.count()) - MAX_CAMBIOS_GUARDADOS
+  if (sobran > 0) await base.cambios.orderBy('fecha').limit(sobran).delete()
 }
 
 /**

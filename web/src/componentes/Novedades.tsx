@@ -12,7 +12,7 @@ const DIAS = 3
 const dia = (ms: number) => new Date(ms - 5 * 3_600_000).toISOString().slice(0, 10)
 
 /**
- * Lo que pasó desde la última vez: precios de tus productos que bajaron o subieron (del trabajo diario) y lo que
+ * Lo que pasó desde la última vez: precios de internet de tus productos que bajaron o subieron (los que trajiste o llegaron de otro celular) y lo que
  * sueles comprar cada tanto y ya te toca. "Ocultar" lo guarda hasta que haya algo nuevo (o al día siguiente).
  */
 export function Novedades({ className = '' }: { className?: string }) {

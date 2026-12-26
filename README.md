@@ -222,7 +222,8 @@ Además:
   internet se buscan de esa marca y solo esa se vincula sola; si una tienda no la tiene, se queda con lo que había.
 - **Enviar la lista por WhatsApp** (en *Plan*): arma el mensaje por tienda con cantidades y precios, para ti o para
   quien vaya a comprar.
-- **Novedades** (arriba en *Productos*): lo que bajó o subió 5 % o más en los últimos días (del trabajo diario) y lo
+- **Novedades** (arriba en *Productos*): lo que bajó o subió 5 % o más en los últimos días en los precios de internet (los que traes con «Traer precios» o los que
+  llegan de otro de tus celulares; lo que anotas tú en la góndola no cuenta) y lo
   que sueles comprar cada tanto y ya te toca, con "+ Agregar". Se calcula en el celular a partir de tus compras cerradas.
 - **Anotar precios en la tienda** (en *Plan* y *Compra*): eliges la tienda, escaneas el código de barras con la
   cámara y escribes el precio. Un código que ya conoces en otra tienda (la marca es la misma en Olímpica y en D1)

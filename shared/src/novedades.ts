@@ -3,7 +3,7 @@ const DIA_MS = 86_400_000
 /** Día calendario en Bogotá (UTC-5): una compra a las 8 p. m. es de ese día, no del siguiente. */
 const diaBogota = (iso: string) => Math.floor((Date.parse(iso) - 5 * 3_600_000) / DIA_MS)
 
-/** Un precio que cambió al llegar del servidor (trabajo diario o búsqueda). */
+/** Un precio de internet que cambió: al traer los precios en este celular o al llegar de otro celular por la nube. */
 export interface CambioPrecio {
   id?: number
   presentacion_id: string
@@ -16,13 +16,20 @@ export interface CambioPrecio {
   fecha: number
 }
 
-/** Solo cuenta si el precio de verdad cambió y es una observación más nueva (no una copia repetida). */
+/**
+ * Solo cuenta si el precio de verdad cambió y es una observación más nueva (no una copia repetida). Las fechas se comparan como
+ * instantes, no como texto: la nube las devuelve en UTC y el celular las guarda en -05:00, y así no se ordenan igual. Una fecha
+ * ilegible en lo nuevo no cuenta; en lo que ya había no estorba.
+ */
 export function detectarCambio(
   local: { precio: number | null; fecha_observado: string } | undefined,
   remoto: { precio: number | null; fecha_observado: string },
 ): { antes: number; despues: number } | null {
   if (!local || local.precio == null || remoto.precio == null || !(local.precio > 0) || !(remoto.precio > 0)) return null
-  if (local.precio === remoto.precio || remoto.fecha_observado <= local.fecha_observado) return null
+  if (local.precio === remoto.precio) return null
+  const nuevo = Date.parse(remoto.fecha_observado)
+  const previo = Date.parse(local.fecha_observado)
+  if (Number.isNaN(nuevo) || (!Number.isNaN(previo) && nuevo <= previo)) return null
   return { antes: local.precio, despues: remoto.precio }
 }
 

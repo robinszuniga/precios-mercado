@@ -3,7 +3,7 @@ import { aMs, compararIso, esIso, isoBogota } from '@shared/fechas.ts'
 import { aplicarObservaciones } from '@shared/observaciones.ts'
 import type { Tienda } from '@shared/tiendas.ts'
 import { nuevoId } from './api.ts'
-import { db, purgarDatosDeProductos, TABLA_LOCAL } from './db.ts'
+import { anotarCambios, db, purgarDatosDeProductos, TABLA_LOCAL } from './db.ts'
 import { ahoraIso, encolar, sincronizarPronto } from './sync.ts'
 
 /** Escribe en local y deja el cambio en la cola, en la misma transacción. */
@@ -151,7 +151,7 @@ export function observacion(p: {
 /** Aplica los precios en local (para verlos al instante) y los manda al servidor, que hace lo mismo. */
 export async function registrarObservaciones(todas: Observacion[]) {
   if (!todas.length) return
-  await db.transaction('rw', db.preciosActuales, db.historial, db.outbox, db.presentaciones, async () => {
+  await db.transaction('rw', db.preciosActuales, db.historial, db.outbox, db.presentaciones, db.cambios, async () => {
     // Una pantalla o una búsqueda larga puede traer una presentación que mientras tanto se borró (su producto se eliminó): su
     // precio no se guarda, para no dejar filas sin dueño ni un envío que el servidor rechazaría.
     const existen = await db.presentaciones.bulkGet([...new Set(todas.map((o) => o.presentacion_id))])
@@ -163,6 +163,8 @@ export async function registrarObservaciones(todas: Observacion[]) {
     const r = aplicarObservaciones(mapa, obs)
     if (r.actuales.length) await db.preciosActuales.bulkPut(r.actuales)
     if (r.historial.length) await db.historial.bulkPut(r.historial)
+    // Solo lo que se trajo de internet es una novedad: el precio que la persona anota en la góndola lo escribió ella.
+    await anotarCambios(db, r.actuales.filter((a) => a.fuente === 'auto'), mapa)
     await encolar('upsert', { cambios: [
       ...obs.map((fila) => ({ tabla: 'Observaciones' as const, fila })),
       ...r.actuales.map((fila) => ({ tabla: 'Precios_actuales' as const, fila: fila as unknown as Record<string, unknown> })),

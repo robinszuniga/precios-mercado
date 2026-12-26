@@ -106,7 +106,8 @@ vi.mock('./supabase.ts', () => ({
 import { cerrarCompra } from './cierre.ts'
 import { lineasVisibles } from './lineas.ts'
 import { db, guardarMeta, usarBaseLocal } from './db.ts'
-import { agregarALaCompra, compraAbierta, eliminarProductos, guardar, guardarConfig, nuevaPresentacion, nuevoProducto, registrarPrecioManual } from './escritura.ts'
+import { agregarALaCompra, compraAbierta, eliminarProductos, guardar, guardarConfig, nuevaPresentacion, nuevoProducto, observacion, registrarObservaciones, registrarPrecioManual } from './escritura.ts'
+import { isoBogota } from '@shared/fechas.ts'
 import { reenviarRechazados, resubirBase, sincronizar } from './sync.ts'
 
 const A = '11111111-1111-1111-1111-111111111111'
@@ -853,6 +854,55 @@ describe('app + Postgres real', () => {
       expect(await db.rechazados.count()).toBe(0)
       expect(await db.outbox.count()).toBe(0)
       expect(Number((await admin('select precio from public.precios_actuales where presentacion_id = $1 and origen = $2', [prL.presentacion_id, 'tienda']))[0].precio)).toBe(3300)
+    })
+  })
+
+  describe('Novedades entre celulares (precios de internet que cambian)', () => {
+    const instantanea = () => Promise.all(db.tables.map(async (t) => ({ t, filas: await t.toArray() })))
+    const restaurar = async (copia: Awaited<ReturnType<typeof instantanea>>) => {
+      await Promise.all(db.tables.map((t) => t.clear()))
+      for (const { t, filas } of copia) await t.bulkPut(filas)
+    }
+    const hace = (min: number) => isoBogota(Date.now() - min * 60_000)
+    const resumen = async () => (await db.cambios.toArray()).map(({ id: _id, fecha: _f, ...c }) => c)
+
+    it('un precio de internet que baja en un celular le aparece como novedad al otro, una sola vez', async () => {
+      const [p] = await guardar('Productos', nuevoProducto({ nombre: 'Arroz', unidad_base: 'g' }))
+      const [pres] = await guardar('Presentaciones', nuevaPresentacion({ producto_id: p.producto_id, tienda: 'EXITO', contenido: 1000, sku_id: 's1', auto: true }))
+      const internet = (precio: number, min: number) => ({ ...observacion({ presentacion: pres, precio, origen: 'online', fuente: 'auto', region: 'DEFAULT' }), fecha_observado: hace(min) })
+      await registrarObservaciones([internet(5000, 120)])
+      await sincronizar()
+      const celular2 = await instantanea() // el celular 2 ya conoce el precio de 5.000
+      expect(await db.cambios.count()).toBe(0)
+
+      // El celular 1 trae un precio más barato y lo sube.
+      await registrarObservaciones([internet(4000, 60)])
+      const esperado = [{ presentacion_id: pres.presentacion_id, tienda: 'EXITO', origen: 'online', antes: 5000, despues: 4000 }]
+      expect(await resumen()).toEqual(esperado)
+      await sincronizar()
+      expect(Number((await admin('select precio from public.precios_actuales where presentacion_id = $1', [pres.presentacion_id]))[0].precio)).toBe(4000)
+      // Su propio precio, de vuelta desde la nube, no cuenta como otra novedad.
+      await sincronizar()
+      expect(await resumen()).toEqual(esperado)
+
+      // El celular 2 se sincroniza: ve el precio nuevo y lo anota como novedad, y no lo repite en las siguientes vueltas.
+      await restaurar(celular2)
+      await sincronizar()
+      expect((await db.preciosActuales.toArray())[0].precio).toBe(4000)
+      expect(await resumen()).toEqual(esperado)
+      await sincronizar()
+      await sincronizar({ completo: true })
+      expect(await resumen()).toEqual(esperado)
+    })
+
+    it('el precio que alguien anota en la góndola de su propio celular no genera novedad ahí, y el otro celular no recibe un cambio de internet', async () => {
+      const [p] = await guardar('Productos', nuevoProducto({ nombre: 'Arroz', unidad_base: 'g' }))
+      const [pres] = await guardar('Presentaciones', nuevaPresentacion({ producto_id: p.producto_id, tienda: 'D1', contenido: 1000 }))
+      await registrarPrecioManual(pres, 4500)
+      await sincronizar()
+      await registrarPrecioManual(pres, 4200)
+      await sincronizar()
+      expect(await db.cambios.count()).toBe(0)
     })
   })
 })

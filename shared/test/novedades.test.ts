@@ -15,6 +15,26 @@ describe('detectarCambio', () => {
   })
 })
 
+describe('detectarCambio compara instantes, no texto', () => {
+  // La nube devuelve las fechas en UTC y el celular las guarda en -05:00: como texto no se ordenan igual.
+  const local = { precio: 10000, fecha_observado: '2026-12-26T23:00:00.000-05:00' } // = 2026-12-27 04:00 UTC
+
+  it('una observación más vieja escrita en UTC no cuenta aunque su texto parezca mayor', () => {
+    expect(detectarCambio(local, { precio: 8200, fecha_observado: '2026-12-27T01:00:00.000+00:00' })).toBeNull()
+  })
+
+  it('una más nueva escrita en UTC sí cuenta aunque su texto parezca menor', () => {
+    expect(detectarCambio(local, { precio: 8200, fecha_observado: '2026-12-27T05:30:00.000+00:00' })).toEqual({ antes: 10000, despues: 8200 })
+    expect(detectarCambio({ precio: 10000, fecha_observado: '2026-12-26T09:00:00.000+00:00' }, { precio: 8200, fecha_observado: '2026-12-26T05:00:00.000-05:00' }))
+      .toEqual({ antes: 10000, despues: 8200 }) // 05:00 -05:00 = 10:00 UTC
+  })
+
+  it('una fecha ilegible en lo nuevo no cuenta; en lo guardado no estorba', () => {
+    expect(detectarCambio(local, { precio: 8200, fecha_observado: 'basura' })).toBeNull()
+    expect(detectarCambio({ precio: 10000, fecha_observado: 'basura' }, { precio: 8200, fecha_observado: '2026-12-27T05:30:00.000+00:00' })).toEqual({ antes: 10000, despues: 8200 })
+  })
+})
+
 describe('resumirCambios (origen)', () => {
   it('el precio de internet y el de la góndola de la misma presentación no se mezclan', () => {
     const c = (origen: 'online' | 'tienda', antes: number, despues: number): CambioPrecio => ({ presentacion_id: 'p', tienda: 'OLIMPICA', origen, antes, despues, fecha: AHORA - 1000 })
