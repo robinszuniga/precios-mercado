@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { PGlite } from '@electric-sql/pglite'
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
  * Integración: el código real de sincronización contra un Postgres de verdad (PGlite) con las migraciones del proyecto,
@@ -143,6 +143,18 @@ beforeAll(async () => {
   for (const f of readdirSync(carpeta).filter((x) => x.endsWith('.sql')).sort()) await h.pg.exec(readFileSync(carpeta + f, 'utf8'))
 }, 120_000)
 afterAll(async () => { await h.pg?.close() })
+
+/**
+ * Cada sincronización deja programado aparte el reparo automático (`repararSiHaceFalta`), que nadie espera. Si una prueba termina
+ * con rechazos, ese reparo puede despertar en medio de la siguiente, con la base ya vacía, y gastarle su única oportunidad cada
+ * 6 horas. Aquí se le deja terminar: cada vuelta espera un temporizador y una transacción que hace fila detrás de sus lecturas.
+ */
+afterEach(async () => {
+  for (let i = 0; i < 4; i++) {
+    await new Promise((r) => setTimeout(r, 0))
+    await db.transaction('rw', db.rechazados, db.meta, async () => { await db.meta.count() })
+  }
+})
 
 beforeEach(async () => {
   await h.pg.exec(`truncate public.config, public.categorias, public.productos, public.presentaciones, public.compras, public.compras_detalle,
