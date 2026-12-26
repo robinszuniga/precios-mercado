@@ -14,7 +14,7 @@ import { opcionesDe, useCatalogo } from '../datos/consultas.ts'
 import { guardar } from '../datos/escritura.ts'
 import { ahoraIso } from '../datos/sync.ts'
 
-type Dialogo = null | 'editar' | 'eliminar' | 'vincular' | { precio: { tienda?: Tienda; presentacion?: string } } | { quitar: Presentacion }
+type Dialogo = null | 'editar' | 'eliminar' | 'vincular' | { precio: { tienda?: Tienda; presentacion?: string; pagina?: boolean } } | { quitar: Presentacion }
 
 export function DetalleProducto({ id }: { id: string }) {
   const cat = useCatalogo()
@@ -166,7 +166,11 @@ export function DetalleProducto({ id }: { id: string }) {
       </Hoja>
       <EliminarProductos productos={[producto]} abierta={dialogo === 'eliminar'} onCerrar={cerrar} onHecho={alEliminar} />
       <Hoja abierta={dialogo === 'vincular'} titulo="Buscar en la tienda online" onCerrar={cerrar}>
-        <Vincular producto={producto} yaVinculadas={presentaciones} onListo={cerrar} />
+        <Vincular producto={producto} yaVinculadas={presentaciones} onListo={cerrar} onAnotar={(t) => {
+          // Igual que «Eliminar»: la hoja nueva se abre cuando la anterior ya se cerró.
+          setDialogo(null)
+          setTimeout(() => setDialogo({ precio: { tienda: t, pagina: true } }), 300)
+        }} />
       </Hoja>
       <Hoja abierta={typeof dialogo === 'object' && dialogo !== null && 'precio' in dialogo} titulo={`Anotar precio de ${producto.nombre}`} onCerrar={cerrar} protegida>
         {typeof dialogo === 'object' && dialogo !== null && 'precio' in dialogo && (
@@ -176,6 +180,7 @@ export function DetalleProducto({ id }: { id: string }) {
             actualesDe={cat.actualesDe}
             tiendaInicial={dialogo.precio.tienda}
             presentacionInicial={dialogo.precio.presentacion}
+            pagina={dialogo.precio.pagina ?? false}
             onListo={cerrar}
           />
         )}

@@ -3,10 +3,11 @@ import { parseContenido, quitarTamano } from '@shared/contenido.ts'
 import type { PrecioActual, Presentacion, Producto } from '@shared/esquema.ts'
 import { diasEntre } from '@shared/fechas.ts'
 import { INFO_TIENDAS, TIENDAS, type Tienda } from '@shared/tiendas.ts'
+import { paginaParaBuscar } from '@shared/vtex/mensajes.ts'
 import { etiquetaVisible, factorVisible, formatoContenido, precioPorUnidad } from '@shared/unidades.ts'
 import { useMeta } from '../datos/consultas.ts'
 import { guardarMeta } from '../datos/db.ts'
-import { guardar, nuevaPresentacion, registrarPrecioManual } from '../datos/escritura.ts'
+import { guardar, nuevaPresentacion, registrarPrecioDePagina, registrarPrecioManual } from '../datos/escritura.ts'
 import { ahoraIso } from '../datos/sync.ts'
 import { avisar, Boton, Campo, Casilla, hace, leerNumero, pesos, PieFijo, Selector } from './ui.tsx'
 
@@ -36,7 +37,7 @@ function primeraDe(presentaciones: Presentacion[], t: Tienda): string {
 
 /** Precio visto en la tienda (manual). Si la presentación no existe, se crea con marca y tamaño. */
 export function RegistrarPrecio({
-  producto, presentaciones, actualesDe, tiendaInicial, presentacionInicial, ean = '', onListo,
+  producto, presentaciones, actualesDe, tiendaInicial, presentacionInicial, ean = '', pagina, onListo,
 }: {
   producto: Producto
   presentaciones: Presentacion[]
@@ -45,6 +46,8 @@ export function RegistrarPrecio({
   presentacionInicial?: string
   /** Código de barras escaneado: queda en la marca/tamaño nuevo para reconocerlo la próxima vez. */
   ean?: string
+  /** Ofrece anotar el precio de la página de la tienda (nacional) y dice si empieza marcado. Sin esto, solo el del estante. */
+  pagina?: boolean
   onListo: () => void
 }) {
   const ultima = useMeta<Tienda | null>('ultimaTienda', null)
@@ -58,6 +61,7 @@ export function RegistrarPrecio({
   const [granel, setGranel] = useState(false)
   const [precio, setPrecio] = useState('')
   const [confirmando, setConfirmando] = useState(false)
+  const [dePagina, setDePagina] = useState(pagina ?? false)
 
   const pres = deTienda.find((p) => p.presentacion_id === presId)
   const nueva = !pres
@@ -65,7 +69,11 @@ export function RegistrarPrecio({
   const tamanoOk = granel || (!!c && c.unidad === producto.unidad_base)
   const contenido = pres ? pres.contenido : granel ? factorVisible(producto.unidad_base) : tamanoOk ? c!.valor : null
   const valor = leerNumero(precio)
-  const anterior = pres ? precioAnterior(actualesDe.get(pres.presentacion_id)) : undefined
+  const enlace = pagina === undefined ? null : paginaParaBuscar(tienda, pres?.nombre_en_tienda || [producto.nombre, marca || producto.marca, tamano].filter(Boolean).join(' '))
+  const nacional = !!enlace && dePagina
+  // El de la página se compara con el último de internet, no con el del estante: pueden ser distintos sin que haya un error.
+  const previos = pres ? actualesDe.get(pres.presentacion_id) : undefined
+  const anterior = precioAnterior(nacional ? previos?.filter((a) => a.origen === 'online') : previos)
   const porUnidad = valor ? precioPorUnidad(valor, contenido, producto.unidad_base) : null
   const atipico = !!valor && precioAtipico(valor, anterior?.precio)
   const sinTamano = nueva && !tamanoOk
@@ -109,9 +117,12 @@ export function RegistrarPrecio({
         ean,
       }))
     }
-    await registrarPrecioManual(p!, valor)
-    await guardarMeta('ultimaTienda', tienda)
-    avisar(`Precio guardado: ${INFO_TIENDAS[tienda].nombre} ${pesos(valor)}`)
+    if (nacional) await registrarPrecioDePagina(p!, valor)
+    else {
+      await registrarPrecioManual(p!, valor)
+      await guardarMeta('ultimaTienda', tienda)
+    }
+    avisar(`Precio ${nacional ? 'nacional ' : ''}guardado: ${INFO_TIENDAS[tienda].nombre} ${pesos(valor)}`)
     onListo()
   }
 
@@ -145,8 +156,18 @@ export function RegistrarPrecio({
         {deTienda.map((p) => <option key={p.presentacion_id} value={p.presentacion_id}>{describirPresentacion(p, producto)}</option>)}
         <option value="__nueva">+ Otra marca o tamaño…</option>
       </Selector>
+      {enlace && (
+        <div>
+          <Casilla etiqueta={`Es el precio de la página de ${INFO_TIENDAS[tienda].nombre} (nacional)`} checked={dePagina} onChange={(v) => { setDePagina(v); setConfirmando(false) }} />
+          {dePagina && (
+            <a href={enlace} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center justify-center rounded-xl bg-white px-4 py-2.5 font-medium text-stone-800 ring-1 ring-stone-300">
+              Buscarlo en {INFO_TIENDAS[tienda].nombre} ↗
+            </a>
+          )}
+        </div>
+      )}
       <Campo
-        etiqueta={granel || pres?.granel ? `Precio por ${etiquetaVisible(producto.unidad_base)}` : '¿Cuánto vale en la tienda?'}
+        etiqueta={granel || pres?.granel ? `Precio por ${etiquetaVisible(producto.unidad_base)}` : nacional ? '¿Cuánto vale en su página?' : '¿Cuánto vale en la tienda?'}
         inputMode="numeric"
         enterKeyHint={nueva ? 'next' : 'done'}
         inputRef={campoPrecio}

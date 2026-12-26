@@ -1,4 +1,4 @@
-import { INFO_TIENDAS, esTiendaVtex, type TiendaVtex } from '../tiendas.ts'
+import { INFO_TIENDAS, esTiendaVtex, type Tienda, type TiendaVtex } from '../tiendas.ts'
 
 /**
  * ¿El motivo dice que la tienda rechazó la consulta? El servicio lo informa al pedir la región («No se pudo consultar la región
@@ -21,3 +21,10 @@ export function mensajeDeTienda(texto: string, tienda?: TiendaVtex): string {
   if (tiendaNoDeja(motivo)) return `${/^\d{4}-\d{2}-\d{2} /.exec(motivo)?.[0] ?? ''}${avisoNoDeja(t)}`
   return motivo === texto ? texto : `${INFO_TIENDAS[t].nombre}: ${motivo}`
 }
+
+/**
+ * Página de la tienda para que la persona busque el producto en su navegador. Solo Éxito: es la que no responde a la app (403 desde
+ * dic-2026), y así el precio nacional se puede anotar a mano.
+ */
+export const paginaParaBuscar = (tienda: Tienda, texto: string): string | null =>
+  tienda === 'EXITO' ? `https://www.exito.com/s?q=${encodeURIComponent(texto.trim())}` : null

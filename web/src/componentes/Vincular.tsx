@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { mensajeDeTienda } from '@shared/vtex/mensajes.ts'
+import { mensajeDeTienda, paginaParaBuscar, tiendaNoDeja } from '@shared/vtex/mensajes.ts'
 import { contenidoCompatible, parseContenido } from '@shared/contenido.ts'
 import type { Presentacion, Producto } from '@shared/esquema.ts'
 import { INFO_TIENDAS, TIENDAS_VTEX, type TiendaVtex } from '@shared/tiendas.ts'
@@ -35,11 +35,18 @@ function FilaCandidato({ c, producto, onElegir }: { c: Cand; producto: Producto;
 }
 
 /** Busca el producto en la tienda online, elige el SKU exacto y luego ofrece el mismo EAN en las otras tiendas. */
-export function Vincular({ producto, yaVinculadas, onListo }: { producto: Producto; yaVinculadas: Presentacion[]; onListo: () => void }) {
+export function Vincular({ producto, yaVinculadas, onListo, onAnotar }: {
+  producto: Producto
+  yaVinculadas: Presentacion[]
+  onListo: () => void
+  /** La tienda no deja consultar: pasa a anotar a mano el precio de su página. */
+  onAnotar?: (t: TiendaVtex) => void
+}) {
   const [tienda, setTienda] = useState<TiendaVtex>('EXITO')
   const [q, setQ] = useState(producto.marca ? `${producto.nombre} ${producto.marca}` : producto.nombre)
   const [cands, setCands] = useState<Cand[] | null>(null)
   const [error, setError] = useState('')
+  const [cerrada, setCerrada] = useState<TiendaVtex | null>(null)
   const [buscando, setBuscando] = useState(false)
   const [elegido, setElegido] = useState<Cand | null>(null)
   const [tamano, setTamano] = useState('')
@@ -49,10 +56,12 @@ export function Vincular({ producto, yaVinculadas, onListo }: { producto: Produc
   async function buscar(params: Record<string, unknown>, destino: (c: Cand[]) => void) {
     setBuscando(true)
     setError('')
+    setCerrada(null)
     const r = await llamarVtex<{ candidatos: Cand[]; errores: string[] }>('buscarEnTienda', params)
     setBuscando(false)
     if (r.tipo === 'ok') {
       destino(r.data.candidatos)
+      setCerrada(TIENDAS_VTEX.find((t) => paginaParaBuscar(t, '') && r.data.errores.some((e) => e.startsWith(`${t}:`) && tiendaNoDeja(e))) ?? null)
       if (r.data.errores.length) setError(r.data.errores.map((e) => mensajeDeTienda(e)).join(' · '))
     } else setError(r.tipo === 'error' ? r.mensaje : `Sin respuesta (${r.motivo}). ¿Hay señal?`)
   }
@@ -134,6 +143,7 @@ export function Vincular({ producto, yaVinculadas, onListo }: { producto: Produc
         <Boton type="submit" disabled={buscando || !q.trim()}>{buscando ? '…' : 'Buscar'}</Boton>
       </form>
       {error && <p role="alert" className="text-sm font-medium text-peligro">{error}</p>}
+      {cerrada && onAnotar && <Boton className="w-full" onClick={() => onAnotar(cerrada)}>Anotar el precio de su página</Boton>}
       {cands && cands.length === 0 && !error && <p className="text-stone-700">Nada. Prueba con marca y tamaño (ej. “arroz diana 1000”).</p>}
       {cands && (
         <ul className="max-h-[50vh] divide-y divide-stone-100 overflow-y-auto">

@@ -178,6 +178,11 @@ export async function registrarPrecioManual(presentacion: Presentacion, precio: 
   await registrarObservaciones([observacion({ presentacion, precio, origen: 'tienda', fuente: 'manual' })])
 }
 
+/** Lo que la persona leyó en la página de la tienda: precio de internet y nacional, así no pasa por precio del estante. */
+export async function registrarPrecioDePagina(presentacion: Presentacion, precio: number) {
+  await registrarObservaciones([observacion({ presentacion, precio, origen: 'online', fuente: 'manual', region: 'DEFAULT' })])
+}
+
 // ---------- Compras ----------
 
 export async function compraAbierta(): Promise<Compra | undefined> {

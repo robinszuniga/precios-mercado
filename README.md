@@ -142,6 +142,8 @@ se corta a la mitad, la app dice cuántos productos quedaron sin buscar y sigue 
 - Si tu producto lleva la marca en el nombre ("Arroz Diana"), solo se acepta esa marca como segura.
 - Después, los precios se actualizan con **Traer precios** (en Plan): por ahora es un botón, no una tarea diaria. Empieza por los
   más atrasados y, si el servicio pide esperar, sigue por los que faltan al tocarlo de nuevo.
+- Éxito: desde diciembre de 2026 su sitio responde 403 (pantalla antirrobots) a las consultas automáticas. La app no lo esquiva:
+  en «Anotar precio» se marca «Es el precio de la página de Éxito (nacional)», se abre su página en el navegador y se anota a mano.
 - D1 se busca como las demás, pero no atiende Riohacha: su precio de internet sale marcado como **precio nacional** (también
   en los totales del plan, el mapa y los mensajes), y el que anotas en el estante manda. Ara no vende en línea y se anota en la tienda.
 
