@@ -169,7 +169,8 @@ Además:
   llegan de otro de tus celulares; lo que anotas tú en la góndola no cuenta) y lo
   que sueles comprar cada tanto y ya te toca, con "+ Agregar". Se calcula en el celular a partir de tus compras cerradas.
 - **Mis números** (en *Historial*): cuántas compras cerradas llevas, cuánto ahorraste frente a comprar todo en una sola tienda (solo cuentan las
-  compras comparadas por completo; las demás se dicen aparte), cuántos precios de la góndola anotaste en los últimos 14 días y hace cuánto
+  compras comparadas por completo y con precios de Riohacha; las parciales y las que usan un precio nacional de internet, como el de D1,
+  se dicen aparte), cuántos precios de la góndola anotaste en los últimos 14 días y hace cuánto
   trajiste precios de internet. Es la forma de saber si la app de verdad te ahorra. Si fijas una **meta de ahorro al mes** (*Ajustes → Reglas*),
   muestra cómo vas este mes contra ella. Todo se calcula en el celular, con lo que ya está guardado; no se envía nada.
 - **Anotar precios en la tienda** (en *Plan* y *Compra*): eliges la tienda, escaneas el código de barras con la

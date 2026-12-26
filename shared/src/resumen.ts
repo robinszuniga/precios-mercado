@@ -17,12 +17,16 @@ export interface Referencia {
   completa: boolean
   /** Lo comparado depende de un precio nacional de internet (la tienda no atiende Riohacha), no de uno de la ciudad. */
   nacional: boolean
+  /** Algo de lo gastado es un precio nacional de internet aceptado sin confirmar en el estante: tampoco se sabe cuánto se ahorró. */
+  pagoSinConfirmar: boolean
 }
 
 export interface ResultadoCierre {
   totalFinal: number
   filas: ResumenTienda[]
   referencia: Referencia | null
+  /** Tiendas de `filas` cuyo total usa algún precio nacional de internet. */
+  nacionales: Tienda[]
   /** Ítems en el carrito que no se pueden comparar (libres o sin contenido). */
   noComparables: number
 }
@@ -32,6 +36,8 @@ interface Comparable {
   producto: Producto
   /** En kg, L o und. */
   cantidadVisible: number
+  /** Lo «pagado» es el precio nacional de internet, aceptado sin confirmarlo en la tienda. */
+  pagoNacional: boolean
 }
 
 /**
@@ -58,11 +64,15 @@ export function resumenCierre(args: {
     const producto = d.producto_id ? productos.get(d.producto_id) : undefined
     const pres = d.presentacion_id ? presPorId.get(d.presentacion_id) : undefined
     if (!producto || !pres || !pres.contenido || !(pres.contenido > 0) || d.cantidad == null) continue
-    comparables.push({ detalle: d, producto, cantidadVisible: (d.cantidad * pres.contenido) / factorVisible(producto.unidad_base) })
+    // Sin mirar la vigencia: el precio de internet pudo vencer entre el carrito y el cierre, y sigue siendo el que se aceptó.
+    const actuales = actualesPorPresentacion.get(pres.presentacion_id) ?? []
+    const pagoNacional = !d.precio_confirmado && actuales.some((a) => a.origen === 'online' && a.region === 'DEFAULT')
+      && !actuales.some((a) => a.origen === 'tienda' && a.precio === d.precio_unitario)
+    comparables.push({ detalle: d, producto, cantidadVisible: (d.cantidad * pres.contenido) / factorVisible(producto.unidad_base), pagoNacional })
   }
 
-  const porTienda = new Map<Tienda, { total: number; gastado: number; ids: Set<string>; nacional: boolean }>()
-  for (const t of TIENDAS) porTienda.set(t, { total: 0, gastado: 0, ids: new Set(), nacional: false })
+  const porTienda = new Map<Tienda, { total: number; gastado: number; ids: Set<string>; nacional: boolean; pagoSinConfirmar: boolean }>()
+  for (const t of TIENDAS) porTienda.set(t, { total: 0, gastado: 0, ids: new Set(), nacional: false, pagoSinConfirmar: false })
   for (const c of comparables) {
     const presDelProducto = presentaciones.filter((p) => p.producto_id === c.producto.producto_id)
     const ops = opcionesProducto(presDelProducto, actualesPorPresentacion, c.producto.unidad_base, vigencias, ahora)
@@ -74,6 +84,7 @@ export function resumenCierre(args: {
       acc.gastado += c.detalle.subtotal ?? 0
       acc.ids.add(c.detalle.detalle_id)
       if (op.efectivo.distintivo === 'online_nac') acc.nacional = true
+      if (c.pagoNacional) acc.pagoSinConfirmar = true
     }
   }
 
@@ -112,7 +123,8 @@ export function resumenCierre(args: {
       ahorro: elegida.total_hipotetico - gastado,
       completa: elegida.completo,
       nacional: acc.nacional,
+      pagoSinConfirmar: acc.pagoSinConfirmar,
     }
   }
-  return { totalFinal, filas, referencia, noComparables: enCarrito.length - n }
+  return { totalFinal, filas, referencia, nacionales: filas.map((f) => f.tienda).filter((t) => porTienda.get(t)!.nacional), noComparables: enCarrito.length - n }
 }

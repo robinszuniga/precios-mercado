@@ -4,8 +4,8 @@ import { normalizar } from '@shared/contenido.ts'
 import type { PrecioHistorico, Producto } from '@shared/esquema.ts'
 import { formatoNumero } from '@shared/dinero.ts'
 import { aMs, diaBogota } from '@shared/fechas.ts'
-import { comparacionCompleta, tieneComparacion } from '@shared/misNumeros.ts'
-import { INFO_TIENDAS, TIENDAS, esTienda } from '@shared/tiendas.ts'
+import { avisoNacionales, claseAhorro, comparacionCompleta, origenReferencia, totalNacional } from '@shared/misNumeros.ts'
+import { INFO_TIENDAS, TIENDAS, esTienda, type Tienda } from '@shared/tiendas.ts'
 import { etiquetaVisible, precioPorUnidad } from '@shared/unidades.ts'
 import { fechaCorta, Grafico, MuestraLinea, type Serie } from '../componentes/Grafico.tsx'
 import { MisNumeros } from '../componentes/MisNumeros.tsx'
@@ -102,7 +102,13 @@ function ResumenCompra({ cat, compraId }: { cat: Catalogo; compraId: string }) {
   const comprados = detalles.filter((d) => !d.borrado && d.estado === 'en_carrito')
   const completas = resumen.filter((r) => r.completo).sort((a, b) => a.total_hipotetico - b.total_hipotetico)
   const parciales = resumen.filter((r) => !r.completo).sort((a, b) => b.items_con_precio - a.items_con_precio)
-  const compraCompleta = compra.items_comparados == null || compra.items_total == null || compra.items_comparados >= compra.items_total
+  const compraCompleta = comparacionCompleta(compra)
+  const origen = origenReferencia(compra)
+  const seguro = claseAhorro(compra) === 'cuenta'
+  const notaNacional = (t: Tienda) => {
+    const n = totalNacional(compra, t)
+    return n === 'no' ? null : <span className="block text-xs text-stone-600">{n === 'si' ? 'con precio nacional de internet' : 'puede ser el precio nacional de internet'}</span>
+  }
   const sobro = compra.presupuesto != null && compra.total_final != null ? compra.presupuesto - compra.total_final : null
   return (
     <div className="space-y-3">
@@ -111,9 +117,9 @@ function ResumenCompra({ cat, compraId }: { cat: Catalogo; compraId: string }) {
       <Tarjeta className="space-y-1">
         {ref && compra.ahorro != null && (
           <>
-            {/* Celebrar el ahorro solo si se pudo comparar todo lo comprado: con datos parciales no se puede afirmar. */}
-            <p className={`text-2xl font-bold ${!compraCompleta ? 'text-stone-800' : compra.ahorro >= 0 ? 'text-ok' : 'text-peligro'}`}>
-              {!compraCompleta
+            {/* Celebrar el ahorro solo si se pudo comparar todo lo comprado y con precios de Riohacha: si no, no se puede afirmar. */}
+            <p className={`text-2xl font-bold ${!seguro ? 'text-stone-800' : compra.ahorro >= 0 ? 'text-ok' : 'text-peligro'}`}>
+              {!seguro
                 ? `Hasta donde pude comparar, ${compra.ahorro >= 0 ? `ahorraste ${pesos(compra.ahorro)}` : `gastaste ${pesos(-compra.ahorro)} de más`}`
                 : compra.ahorro >= 0 ? `¡Ahorraste ${pesos(compra.ahorro)}!` : `Gastaste ${pesos(-compra.ahorro)} de más`}
             </p>
@@ -121,7 +127,15 @@ function ResumenCompra({ cat, compraId }: { cat: Catalogo; compraId: string }) {
               frente a comprar todo en {INFO_TIENDAS[ref].nombre}
               {!compraCompleta && ` (comparado sobre ${compra.items_comparados} de ${compra.items_total} productos: a los demás les faltaba precio)`}
             </p>
-            {ref === 'D1' && <p className="text-xs text-stone-600">D1 no atiende Riohacha en línea: si ese total salió de su precio de internet, es el nacional.</p>}
+            {origen !== 'ciudad' && (
+              <p className="text-xs text-stone-600">
+                {origen === 'nacional'
+                  ? `Ese total usa el precio nacional de internet de ${INFO_TIENDAS[ref].nombre}, no el de Riohacha: no se suma a tu ahorro.`
+                  : origen === 'pago'
+                    ? 'Parte de lo que gastaste quedó con el precio nacional de internet, sin confirmar en la tienda: no se suma a tu ahorro.'
+                    : `${INFO_TIENDAS[ref].nombre} no atiende Riohacha en línea y esta compra no guardó de dónde salió su precio: puede ser el nacional, así que no se suma a tu ahorro.`}
+              </p>
+            )}
           </>
         )}
         <div className="flex justify-between pt-2 text-lg font-semibold"><span>Gastaste</span><span>{pesos(compra.total_final)}</span></div>
@@ -136,7 +150,7 @@ function ResumenCompra({ cat, compraId }: { cat: Catalogo; compraId: string }) {
           <h2 className="font-semibold">Si hubieras comprado todo en…</h2>
           {completas.map((r) => (
             <div key={r.clave} className="flex justify-between py-0.5 text-sm">
-              <NombreTienda tienda={r.tienda} tam={18} />
+              <span><NombreTienda tienda={r.tienda} tam={18} />{notaNacional(r.tienda)}</span>
               <span className="font-medium">{pesos(r.total_hipotetico)}</span>
             </div>
           ))}
@@ -145,7 +159,7 @@ function ResumenCompra({ cat, compraId }: { cat: Catalogo; compraId: string }) {
               <p className="pt-1 text-xs text-stone-600">Con datos parciales (no tenían precio de todo):</p>
               {parciales.map((r) => (
                 <div key={r.clave} className="flex justify-between py-0.5 text-sm text-stone-700">
-                  <NombreTienda tienda={r.tienda} tam={18} />
+                  <span><NombreTienda tienda={r.tienda} tam={18} />{notaNacional(r.tienda)}</span>
                   <span>{pesos(r.total_hipotetico)} en {r.items_con_precio} de {r.items_total}</span>
                 </div>
               ))}
@@ -184,10 +198,10 @@ export function Historico({ productoId, compraId }: { productoId?: string; compr
   const mes = diaBogota(ahoraIso()).slice(0, 7)
   const delMes = compras.filter((c) => (c.fecha_cierre || c.fecha_inicio).slice(0, 7) === mes)
   const gastoMes = delMes.reduce((s, c) => s + (c.total_final ?? 0), 0)
-  // El mismo criterio que «Mis números»: el ahorro suma solo las compras cuya comparación cubrió todo lo comprado; las demás se dicen aparte.
-  const conComparacion = delMes.filter(tieneComparacion)
-  const ahorroMes = conComparacion.filter(comparacionCompleta).reduce((s, c) => s + (c.ahorro ?? 0), 0)
-  const parcialesMes = conComparacion.length - conComparacion.filter(comparacionCompleta).length
+  // El mismo criterio que «Mis números»: el ahorro suma solo las compras comparadas por completo y con precios de Riohacha; las demás se dicen aparte.
+  const ahorroMes = delMes.filter((c) => claseAhorro(c) === 'cuenta').reduce((s, c) => s + (c.ahorro ?? 0), 0)
+  const parcialesMes = delMes.filter((c) => claseAhorro(c) === 'parcial').length
+  const nacionalesMes = delMes.filter((c) => claseAhorro(c) === 'nacional').length
 
   return (
     <section className="space-y-4">
@@ -200,6 +214,7 @@ export function Historico({ productoId, compraId }: { productoId?: string; compr
           {parcialesMes > 0 && (
             <p className="text-xs text-stone-600">{parcialesMes === 1 ? '1 compra se comparó solo en parte y no se suma' : `${parcialesMes} compras se compararon solo en parte y no se suman`} al ahorro.</p>
           )}
+          {nacionalesMes > 0 && <p className="text-xs text-stone-600">{avisoNacionales(nacionalesMes)}</p>}
         </Tarjeta>
       )}
       <MisNumeros />
@@ -224,8 +239,9 @@ export function Historico({ productoId, compraId }: { productoId?: string; compr
                 <span>
                   <span className="block font-medium">{fecha(c.fecha_cierre || c.fecha_inicio)}</span>
                   {c.ahorro != null && c.tienda_referencia && (
-                    <span className={`text-sm ${c.ahorro >= 0 ? 'text-ok' : 'text-peligro'}`}>
+                    <span className={`text-sm ${claseAhorro(c) !== 'cuenta' ? 'text-stone-600' : c.ahorro >= 0 ? 'text-ok' : 'text-peligro'}`}>
                       {c.ahorro >= 0 ? `ahorraste ${pesos(c.ahorro)}` : `${pesos(-c.ahorro)} de más`} vs {esTienda(c.tienda_referencia) ? INFO_TIENDAS[c.tienda_referencia].nombre : c.tienda_referencia}
+                      {claseAhorro(c) === 'parcial' && ' (parcial, no suma)'}{claseAhorro(c) === 'nacional' && (origenReferencia(c) === 'dudosa' ? ' (puede ser precio nacional, no suma)' : ' (precio nacional, no suma)')}
                     </span>
                   )}
                 </span>

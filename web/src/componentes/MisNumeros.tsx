@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { misNumeros } from '@shared/misNumeros.ts'
+import { avisoNacionales, misNumeros } from '@shared/misNumeros.ts'
 import { INFO_TIENDAS, TIENDAS } from '@shared/tiendas.ts'
 import { useCatalogo } from '../datos/consultas.ts'
 import { db } from '../datos/db.ts'
@@ -9,7 +9,8 @@ const hace = (dias: number) => (dias === 0 ? 'hoy' : dias === 1 ? 'ayer' : `hace
 
 /**
  * Para saber si la app sirve: cuánto se usa, cuánto ahorra y qué tan frescos están los precios. Todo se calcula aquí con lo que ya está
- * guardado en el celular; no se envía nada. El ahorro cuenta solo las compras cuya comparación cubrió todo lo comprado.
+ * guardado en el celular; no se envía nada. El ahorro cuenta solo las compras cuya comparación cubrió todo lo comprado, con
+ * precios de Riohacha.
  */
 export function MisNumeros({ className = '' }: { className?: string }) {
   const cat = useCatalogo()
@@ -18,11 +19,11 @@ export function MisNumeros({ className = '' }: { className?: string }) {
     return misNumeros(compras, precios, Date.now())
   }, [])
   if (!datos || !cat) return null
-  const { compras, ahorro, mes, parciales, gondola14, diasDesdeInternet } = datos
+  const { compras, ahorro, mes, parciales, nacionales, gondola14, diasDesdeInternet } = datos
   const meta = cat.cfg.metaAhorroMes
   const porTienda = TIENDAS.filter((t) => gondola14[t]).map((t) => `${INFO_TIENDAS[t].nombre} ${gondola14[t]}`)
   if (!compras.total && !porTienda.length && diasDesdeInternet == null && !(meta > 0)) return null
-  // Avance de este mes contra la meta: solo suma lo comparado por completo (igual que el ahorro de arriba). Una barra con el número escrito.
+  // Avance de este mes contra la meta: solo suma lo comparado por completo y con precios de Riohacha (igual que el ahorro de arriba). Una barra con el número escrito.
   const llevas = Math.max(0, mes.ahorro)
   const avance = meta > 0 ? Math.min(100, Math.round((llevas / meta) * 100)) : 0
 
@@ -40,6 +41,7 @@ export function MisNumeros({ className = '' }: { className?: string }) {
             <div className={`h-full ${mes.ahorro >= meta ? 'bg-ok' : 'bg-marca'}`} style={{ width: `${avance}%` }} />
           </div>
           {mes.parciales > 0 && <p className="text-xs text-stone-600">{mes.parciales} {mes.parciales === 1 ? 'compra de este mes se comparó' : 'compras de este mes se compararon'} solo en parte y no se suma{mes.parciales === 1 ? '' : 'n'}.</p>}
+          {mes.nacionales > 0 && <p className="text-xs text-stone-600">{avisoNacionales(mes.nacionales, 'de este mes')}</p>}
         </div>
       )}
       <p>
@@ -53,9 +55,10 @@ export function MisNumeros({ className = '' }: { className?: string }) {
             {ahorro.conPerdida > 0 && `; ${ahorro.conPerdida} ${ahorro.conPerdida === 1 ? 'salió' : 'salieron'} peor que esa tienda`}</span>
         </p>
       ) : (
-        compras.total > 0 && <p className="text-stone-600">Todavía no hay una compra con todos sus productos comparados: el ahorro aparece cuando la haya.</p>
+        compras.total > 0 && <p className="text-stone-600">Todavía no hay una compra con todos sus productos comparados con precios de Riohacha: el ahorro aparece cuando la haya.</p>
       )}
       {parciales > 0 && <p className="text-xs text-stone-600">{parciales} {parciales === 1 ? 'compra comparada' : 'compras comparadas'} solo en parte no se suma{parciales === 1 ? '' : 'n'} al ahorro.</p>}
+      {nacionales > 0 && <p className="text-xs text-stone-600">{avisoNacionales(nacionales)}</p>}
       <p className="text-stone-700">
         Precios de la góndola vistos en 14 días: {porTienda.length ? porTienda.join(' · ') : <strong>ninguno</strong>}
       </p>

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { comparacionCompleta, misNumeros, tieneComparacion } from '../src/misNumeros.ts'
+import { claseAhorro, comparacionCompleta, misNumeros, notasConReferencia, origenReferencia, tieneComparacion, totalNacional } from '../src/misNumeros.ts'
 
 const AHORA = Date.parse('2026-12-26T12:00:00-05:00')
 const hace = (dias: number) => new Date(AHORA - dias * 86_400_000).toISOString()
 const compra = (extra: Record<string, unknown> = {}) => ({
   estado: 'cerrada' as const, borrado: false, fecha_cierre: hace(2), fecha_inicio: hace(2), ahorro: 5000, tienda_referencia: 'EXITO',
-  items_comparados: 5, items_total: 5, ...extra,
+  items_comparados: 5, items_total: 5, notas: '', ...extra,
 })
 const precio = (extra: Record<string, unknown> = {}) => ({
   tienda: 'D1' as const, origen: 'tienda' as const, fuente: 'manual' as const, precio: 4500, fecha_verificado: hace(1), ...extra,
@@ -22,7 +22,7 @@ describe('comparacionCompleta', () => {
 describe('misNumeros: compras y ahorro', () => {
   it('sin nada guardado, todo en cero y sin inventar', () => {
     expect(misNumeros([], [], AHORA)).toEqual({
-      compras: { total: 0, ultimos30: 0 }, ahorro: { compras: 0, total: 0, promedio: 0, conPerdida: 0 }, mes: { compras: 0, ahorro: 0, parciales: 0 }, parciales: 0, sinComparar: 0, gondola14: {}, diasDesdeInternet: null,
+      compras: { total: 0, ultimos30: 0 }, ahorro: { compras: 0, total: 0, promedio: 0, conPerdida: 0 }, mes: { compras: 0, ahorro: 0, parciales: 0, nacionales: 0 }, parciales: 0, nacionales: 0, sinComparar: 0, gondola14: {}, diasDesdeInternet: null,
     })
   })
 
@@ -60,11 +60,11 @@ describe('misNumeros: este mes (para la meta)', () => {
       compra({ fecha_cierre: '2026-11-30T21:00:00.000-05:00', ahorro: 7000 }), // mes anterior
       compra({ fecha_cierre: '2026-12-31T22:00:00.000-05:00', ahorro: 4000 }), // todavía diciembre en Bogotá, aunque ya sea enero en UTC
     ], [], AHORA)
-    expect(n.mes).toEqual({ compras: 4, ahorro: 11_000, parciales: 1 })
+    expect(n.mes).toEqual({ compras: 4, ahorro: 11_000, parciales: 1, nacionales: 0 })
   })
 
   it('sin compras este mes, todo en cero', () => {
-    expect(misNumeros([compra({ fecha_cierre: '2026-10-01T10:00:00.000-05:00' })], [], AHORA).mes).toEqual({ compras: 0, ahorro: 0, parciales: 0 })
+    expect(misNumeros([compra({ fecha_cierre: '2026-10-01T10:00:00.000-05:00' })], [], AHORA).mes).toEqual({ compras: 0, ahorro: 0, parciales: 0, nacionales: 0 })
   })
 })
 
@@ -106,5 +106,53 @@ describe('misNumeros: qué tan frescos están los precios', () => {
 
   it('un precio de internet de hoy son 0 días, no negativos aunque el reloj del celular vaya atrasado', () => {
     expect(misNumeros([], [precio({ origen: 'online', fuente: 'auto', fecha_verificado: hace(-1) })], AHORA).diasDesdeInternet).toBe(0)
+  })
+})
+
+describe('precio nacional de internet (D1): no suma al ahorro ni a la meta', () => {
+  it('la marca se guarda sin perder otras notas y se reemplaza, no se acumula', () => {
+    const r = (nacional: boolean, pagoSinConfirmar: boolean, nacionales: ('D1' | 'EXITO')[] = []) => ({ referencia: { nacional, pagoSinConfirmar } as never, nacionales })
+    expect(notasConReferencia('', r(true, true, ['D1']))).toBe('ref:nacional nac:D1')
+    expect(notasConReferencia('mi nota', r(false, false))).toBe('mi nota ref:ciudad')
+    expect(notasConReferencia('mi nota ref:ciudad nac:EXITO', r(false, true, ['D1']))).toBe('mi nota ref:pago nac:D1')
+    expect(notasConReferencia('mi nota', { referencia: null, nacionales: [] })).toBe('mi nota')
+  })
+
+  it('totalNacional: lo que diga la marca; en una compra vieja, D1 queda en duda', () => {
+    expect(totalNacional({ notas: 'ref:ciudad nac:D1' }, 'D1')).toBe('si')
+    expect(totalNacional({ notas: 'ref:ciudad nac:D1' }, 'EXITO')).toBe('no')
+    expect(totalNacional({ notas: 'ref:ciudad' }, 'D1')).toBe('no')
+    expect(totalNacional({ notas: '' }, 'D1')).toBe('dudoso')
+    expect(totalNacional({ notas: '' }, 'EXITO')).toBe('no')
+  })
+
+  it('con marca manda la marca, sea la tienda que sea; sin marca, solo D1 queda en duda', () => {
+    expect(origenReferencia({ tienda_referencia: 'D1', notas: 'ref:ciudad' })).toBe('ciudad')
+    expect(origenReferencia({ tienda_referencia: 'D1', notas: 'ref:nacional' })).toBe('nacional')
+    expect(origenReferencia({ tienda_referencia: 'OLIMPICA', notas: 'ref:nacional' })).toBe('nacional')
+    expect(origenReferencia({ tienda_referencia: 'D1', notas: '' })).toBe('dudosa')
+    expect(origenReferencia({ tienda_referencia: 'EXITO', notas: '' })).toBe('ciudad')
+    expect(origenReferencia({ tienda_referencia: 'EXITO', notas: undefined as never })).toBe('ciudad') // fila vieja sin el campo
+  })
+
+  it('clasifica: sin comparar, parcial (aunque sea nacional), nacional y la que cuenta', () => {
+    expect(claseAhorro(compra({ ahorro: null }))).toBe('sin_comparar')
+    expect(claseAhorro(compra({ items_comparados: 1, notas: 'ref:nacional' }))).toBe('parcial')
+    expect(claseAhorro(compra({ notas: 'ref:nacional' }))).toBe('nacional')
+    expect(claseAhorro(compra({ notas: 'ref:pago' }))).toBe('nacional')
+    expect(claseAhorro(compra({ tienda_referencia: 'D1', notas: 'ref:ciudad' }))).toBe('cuenta')
+  })
+
+  it('no entra en el total, el promedio, las que salieron peor ni el mes; se cuenta aparte', () => {
+    const n = misNumeros([
+      compra({ ahorro: 9000 }),
+      compra({ ahorro: 1000, tienda_referencia: 'D1', notas: 'ref:ciudad' }), // D1 con precios vistos en el estante: vale
+      compra({ ahorro: -70_000, tienda_referencia: 'D1', notas: 'ref:nacional' }),
+      compra({ ahorro: 40_000, tienda_referencia: 'D1' }), // cerrada antes de guardar la marca
+      compra({ ahorro: 40_000, tienda_referencia: 'D1', fecha_cierre: hace(60) }), // de otro mes
+    ], [], AHORA)
+    expect(n.ahorro).toEqual({ compras: 2, total: 10_000, promedio: 5000, conPerdida: 0 })
+    expect(n.mes).toEqual({ compras: 4, ahorro: 10_000, parciales: 0, nacionales: 2 })
+    expect(n.nacionales).toBe(3)
   })
 })

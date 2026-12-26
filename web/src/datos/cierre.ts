@@ -1,5 +1,6 @@
 import { claveActual, type Compra, type Observacion, type PrecioActual } from '@shared/esquema.ts'
 import { aplicarObservaciones } from '@shared/observaciones.ts'
+import { notasConReferencia } from '@shared/misNumeros.ts'
 import { resumenCierre, type ResultadoCierre } from '@shared/resumen.ts'
 import { cargarCatalogo } from './consultas.ts'
 import { db, exigirCuenta, generacionActual } from './db.ts'
@@ -58,6 +59,8 @@ export async function cerrarCompra(compra: Compra): Promise<ResultadoCierre> {
       items_comparados: ref?.itemsComparados ?? null,
       items_total: ref?.itemsTotal ?? null,
       ahorro: ref?.ahorro ?? null,
+      // Si el ahorro salió de un precio nacional de internet (en la referencia o en lo gastado), no suma en «Mis números» ni en la meta.
+      notas: notasConReferencia(compra.notas, resultado),
       updated_at: ahora,
     }
     await db.compras.put(cerrada)
