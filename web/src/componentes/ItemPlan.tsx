@@ -55,7 +55,7 @@ export function HojaItemPlan({ d, producto, item, tiendas, elegida, onListo }: {
             type="button"
             aria-pressed={!d.tienda}
             onClick={() => void fijar('')}
-            className={`flex min-h-11 w-full items-center justify-between rounded-xl border px-3 py-2 text-left ${!d.tienda ? 'border-marca bg-marca-suave' : 'border-stone-300 bg-white'}`}
+            className={`flex min-h-12 w-full items-center justify-between rounded-xl border px-4 py-2 text-left ${!d.tienda ? 'border-marca bg-marca-suave' : 'border-stone-300 bg-white'}`}
           >
             <span>Donde sea más barato {elegida && !d.tienda && <span className="text-sm text-stone-700">(hoy: {INFO_TIENDAS[elegida].nombre})</span>}</span>
             {!d.tienda && <span aria-hidden>✓</span>}
@@ -67,7 +67,7 @@ export function HojaItemPlan({ d, producto, item, tiendas, elegida, onListo }: {
               aria-pressed={d.tienda === t}
               disabled={!c}
               onClick={() => void fijar(t)}
-              className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left disabled:opacity-60 ${d.tienda === t ? 'border-marca bg-marca-suave' : 'border-stone-300 bg-white'}`}
+              className={`flex min-h-12 w-full items-center justify-between gap-2 rounded-xl border px-4 py-2 text-left disabled:opacity-60 ${d.tienda === t ? 'border-marca bg-marca-suave' : 'border-stone-300 bg-white'}`}
             >
               <span className="flex min-w-0 items-center gap-2">
                 <LogoTienda tienda={t} />

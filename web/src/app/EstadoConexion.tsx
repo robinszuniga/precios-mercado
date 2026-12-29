@@ -84,13 +84,13 @@ export function EstadoConexion() {
       <div
         role="status"
         className="fixed left-3 z-30 flex max-w-[calc(100vw-6rem)] items-center rounded-2xl bg-stone-800/90 text-xs font-medium text-white shadow"
-        style={{ bottom: 'calc(env(safe-area-inset-bottom) + 4.25rem + var(--barra-acciones, 0rem))' }}
+        style={{ bottom: 'calc(var(--nav) + 0.25rem + var(--barra-acciones, 0rem))' }}
       >
-        <a href="#/ajustes" title={pastilla} className={`min-w-0 pl-3 pr-2 ${reintentable ? 'flex min-h-11 items-center' : 'py-1.5'}`}>
+        <a href="#/ajustes" title={pastilla} className={`min-w-0 pl-3 pr-2 ${reintentable ? 'flex min-h-12 items-center' : 'py-2'}`}>
           <span className={reintentable ? 'line-clamp-2' : undefined}>{pastilla}</span>
         </a>
         {reintentable && (
-          <button type="button" className="min-h-11 shrink-0 px-3 font-semibold underline" onClick={() => void reintentarAhora()}>Reintentar</button>
+          <button type="button" className="min-h-12 shrink-0 px-4 font-semibold underline" onClick={() => void reintentarAhora()}>Reintentar</button>
         )}
       </div>
     )
@@ -99,9 +99,9 @@ export function EstadoConexion() {
   // Cambios que el servidor rechazó: un toque los reenvía (si falta algo de lo que dependían, primero se vuelve a subir).
   const rechazos = /no fue(ron)? aceptados?/.test(sync.error)
   return (
-    <div role="status" className="bg-red-100 px-4 py-3 text-center text-sm text-red-900">
-      <a href="#/ajustes" className="block min-h-11">No se pudo sincronizar: {explicarError(sync.error, 260)}</a>
-      {rechazos && <button type="button" className="min-h-11 px-3 font-semibold underline" onClick={() => void reenviarRechazados()}>Reenviar los rechazados</button>}
+    <div role="status" className="bg-red-100 px-4 py-4 text-center text-sm text-red-900">
+      <a href="#/ajustes" className="block min-h-12">No se pudo sincronizar: {explicarError(sync.error, 260)}</a>
+      {rechazos && <button type="button" className="min-h-12 px-4 font-semibold underline" onClick={() => void reenviarRechazados()}>Reenviar los rechazados</button>}
     </div>
   )
 }

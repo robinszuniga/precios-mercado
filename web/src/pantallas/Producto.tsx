@@ -8,7 +8,7 @@ import { ir } from '../app/ruta.ts'
 import { EliminarProductos } from '../componentes/EliminarProductos.tsx'
 import { FormProducto } from '../componentes/FormProducto.tsx'
 import { describirPresentacion, RegistrarPrecio } from '../componentes/RegistrarPrecio.tsx'
-import { avisar, Boton, Cargando, Distintivo, hace, Hoja, LeyendaDistintivos, LogoTienda, NombreTienda, pesos, Tarjeta, Vacio } from '../componentes/ui.tsx'
+import { avisar, Boton, Cargando, Distintivo, hace, Hoja, Icono, LeyendaDistintivos, LogoTienda, LuzAmbiental, NombreTienda, pesos, Vacio } from '../componentes/ui.tsx'
 import { Vincular } from '../componentes/Vincular.tsx'
 import { opcionesDe, useCatalogo } from '../datos/consultas.ts'
 import { guardar } from '../datos/escritura.ts'
@@ -47,101 +47,140 @@ export function DetalleProducto({ id }: { id: string }) {
     ? Object.values(ops.porTienda).filter((o) => o.tienda !== ops.mejor!.tienda && o.precioUnidad != null).sort((a, b) => a.precioUnidad! - b.precioUnidad!)[0]
     : undefined
 
+  const mejor = ops.mejor?.precioUnidad != null ? ops.mejor : undefined
+  const precioMejor = mejor?.precioUnidad ?? null
+  const abrirPrecio = (t: Tienda) => setDialogo({ precio: { tienda: t, presentacion: ops.porTienda[t]?.presentacion.presentacion_id } })
+  // La ganadora va sola arriba; debajo, las que tienen algún precio (de la más barata a la más cara) y al final las que no tienen.
+  const conPrecio = TIENDAS.filter((t) => t !== mejor?.tienda && (ops.porTienda[t] || ops.sinVigente[t]?.ultimo))
+    .sort((x, y) => (ops.porTienda[x]?.precioUnidad ?? Infinity) - (ops.porTienda[y]?.precioUnidad ?? Infinity) || 0)
+  const sinPrecio = TIENDAS.filter((t) => t !== mejor?.tienda && !conPrecio.includes(t))
+
   return (
-    <section className="space-y-3">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <a href="#/lista" className="inline-flex min-h-11 items-center text-marca">← Productos</a>
-          <h1 className="text-2xl font-bold">{producto.nombre}</h1>
-          <p className="text-sm text-stone-700">
-            Se compara por {u} · sueles llevar {formatoCantidadVisible(producto.cantidad_habitual, producto.unidad_base)}
-            {producto.marca ? <> · tu marca: <strong>{producto.marca}</strong></> : ''}
-          </p>
+    <section className="space-y-6">
+      {mejor && <LuzAmbiental tienda={mejor.tienda} />}
+      <div>
+        <div className="flex items-center justify-between gap-4">
+          <a href="#/lista" className="inline-flex min-h-12 items-center gap-1 font-medium text-teal-800"><Icono><path d="m15 6-6 6 6 6" /></Icono>Productos</a>
+          <Boton variante="fantasma" className="-mr-4 text-teal-800!" onClick={() => setDialogo('editar')}>Editar</Boton>
         </div>
-        <Boton variante="secundario" onClick={() => setDialogo('editar')}>Editar</Boton>
+        <h1 className="text-2xl font-bold break-words">{producto.nombre}</h1>
+        <p className="text-sm text-stone-700">
+          Se compara por {u} · sueles llevar {formatoCantidadVisible(producto.cantidad_habitual, producto.unidad_base)}
+          {producto.marca ? <> · tu marca: <strong>{producto.marca}</strong></> : ''}
+        </p>
       </div>
 
-      {ops.mejor && ops.mejor.precioUnidad != null && (
-        <Tarjeta className="ring-2 ring-ok">
-          <p className="text-sm text-stone-700">Más barato</p>
-          <p className="flex items-center gap-2 text-2xl font-bold">
-            <LogoTienda tienda={ops.mejor.tienda} tam={28} /> {INFO_TIENDAS[ops.mejor.tienda].nombre} · {pesos(ops.mejor.precioUnidad)}/{u}
-          </p>
-          {segunda && <p className="text-sm text-stone-700">{pesos(segunda.precioUnidad! - ops.mejor.precioUnidad)}/{u} menos que en {INFO_TIENDAS[segunda.tienda].nombre}</p>}
-        </Tarjeta>
+      {mejor && precioMejor != null && (
+        <button type="button" onClick={() => abrirPrecio(mejor.tienda)} className="block w-full rounded-2xl text-left">
+          <span className="flex items-center gap-4">
+            <LogoTienda tienda={mejor.tienda} tam={48} />
+            <span>
+              <span className="block text-sm text-stone-800">Más barato</span>
+              <span className="block text-lg font-semibold">{INFO_TIENDAS[mejor.tienda].nombre}</span>
+            </span>
+          </span>
+          <span className="mt-4 block text-3xl font-bold tracking-tight">{pesos(precioMejor)}<span className="text-lg font-normal tracking-normal text-stone-700"> /{u}</span></span>
+          <span className="block">{pesos(mejor.efectivo.precio)} · {describirPresentacion(mejor.presentacion, producto)}</span>
+          {segunda && segunda.precioUnidad! > precioMejor && <span className="mt-1 block font-semibold text-ok">{pesos(segunda.precioUnidad! - precioMejor)}/{u} menos que en {INFO_TIENDAS[segunda.tienda].nombre}</span>}
+          <span className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+            <Distintivo tipo={mejor.efectivo.distintivo} amarillo={mejor.efectivo.estado === 'amarillo'} dias={mejor.efectivo.edadDias} />
+            {mejor.efectivo.oferta && <span className="font-medium text-ok">oferta</span>}
+          </span>
+          <span className="sr-only">. Toca para anotar precio</span>
+        </button>
       )}
-
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2">
-        {TIENDAS.map((t) => {
-          const op = ops.porTienda[t]
-          const sin = ops.sinVigente[t]
-          const mejor = ops.mejor?.tienda === t
-          const presVieja = sin?.ultimo ? presentaciones.find((p) => p.presentacion_id === sin.ultimo!.presentacion_id) : undefined
-          const puViejo = sin?.ultimo && presVieja ? precioPorUnidad(sin.ultimo.precio, presVieja.contenido, producto.unidad_base) : null
-          return (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setDialogo({ precio: { tienda: t, presentacion: op?.presentacion.presentacion_id } })}
-              className={`rounded-2xl bg-white p-3 text-left ring-1 active:bg-stone-50 ${mejor ? 'ring-2 ring-ok' : 'ring-stone-200'}`}
-              aria-label={`${INFO_TIENDAS[t].nombre}: anotar precio`}
-            >
-              <NombreTienda tienda={t} className="text-sm font-medium" />
-              {op ? (
-                <>
-                  <div className="mt-1 text-xl font-bold">
-                    {op.precioUnidad != null ? pesos(op.precioUnidad) : pesos(op.efectivo.precio)}
-                    <span className="text-sm font-normal text-stone-600">{op.precioUnidad != null ? `/${u}` : ''}</span>
-                  </div>
-                  <div className="text-xs text-stone-700">{pesos(op.efectivo.precio)} · {describirPresentacion(op.presentacion, producto)}</div>
-                  <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-stone-700">
-                    <Distintivo tipo={op.efectivo.distintivo} amarillo={op.efectivo.estado === 'amarillo'} dias={op.efectivo.edadDias} />
-                    {op.efectivo.oferta && <span className="font-medium text-ok">oferta</span>}
-                    {op.efectivo.estado !== 'amarillo' && <span>{hace(op.efectivo.edadDias)}</span>}
-                  </div>
-                </>
-              ) : sin?.ultimo ? (
-                <div className="mt-1 text-stone-700">
-                  <div className="text-lg">{puViejo != null ? `${pesos(puViejo)}/${u}` : pesos(sin.ultimo.precio)}</div>
-                  <div className="text-xs">{sin.agotadoOnline ? 'Agotado online' : `Vencido (${hace(diasEntre(sin.ultimo.fecha_verificado, ahora))}) · toca para actualizar`}</div>
-                </div>
-              ) : (
-                <div className="mt-1 text-sm text-stone-600">Sin precio · toca para anotar</div>
-              )}
-            </button>
-          )
-        })}
-      </div>
-      <LeyendaDistintivos />
 
       <div className="grid grid-cols-2 gap-2">
         <Boton onClick={() => setDialogo({ precio: {} })}>Anotar precio</Boton>
         <Boton variante="secundario" onClick={() => setDialogo('vincular')}>Buscar online</Boton>
       </div>
 
-      <Tarjeta>
-        <h2 className="mb-1 font-semibold">Marcas y tamaños</h2>
-        {presentaciones.length === 0 && <p className="text-sm text-stone-600">Ninguno todavía. Anota un precio o búscalo online.</p>}
-        <ul className="divide-y divide-stone-100">
-          {[...presentaciones].sort((a, b) => TIENDAS.indexOf(a.tienda) - TIENDAS.indexOf(b.tienda)).map((p) => (
-            <li key={p.presentacion_id} className="flex items-center justify-between gap-2 py-1.5 text-sm">
-              <div className="min-w-0">
-                <NombreTienda tienda={p.tienda} tam={16} />
-                <div className="truncate">{describirPresentacion(p, producto)}</div>
-                <div className="text-xs text-stone-600">
-                  {p.auto ? (p.tienda === 'D1' ? 'automático si D1 atiende Riohacha' : 'se actualiza solo desde internet') : 'lo anotas tú'}
-                  {p.ultimo_error && <span className="text-peligro"> · {esTiendaVtex(p.tienda) ? mensajeDeTienda(p.ultimo_error, p.tienda) : p.ultimo_error}</span>}
-                </div>
-              </div>
-              <Boton variante="fantasma" className="shrink-0 text-stone-700" onClick={() => setDialogo({ quitar: p })} aria-label={`Quitar ${describirPresentacion(p, producto)} de ${INFO_TIENDAS[p.tienda].nombre}`}>
-                Quitar
-              </Boton>
-            </li>
-          ))}
-        </ul>
-      </Tarjeta>
+      <div className="space-y-2">
+        <h2 className="text-lg font-semibold">{mejor ? 'En las otras tiendas' : 'En las tiendas'}</h2>
+        {conPrecio.length > 0 && (
+          <ul className="divide-y divide-stone-200 overflow-hidden rounded-2xl bg-white ring-1 ring-stone-200">
+            {conPrecio.map((t) => {
+              const op = ops.porTienda[t]
+              const sin = ops.sinVigente[t]
+              const presVieja = sin?.ultimo ? presentaciones.find((p) => p.presentacion_id === sin.ultimo!.presentacion_id) : undefined
+              const puViejo = sin?.ultimo && presVieja ? precioPorUnidad(sin.ultimo.precio, presVieja.contenido, producto.unidad_base) : null
+              return (
+                <li key={t}>
+                  <button type="button" onClick={() => abrirPrecio(t)} className="flex min-h-16 w-full items-center gap-4 px-4 py-2 text-left focus-visible:-outline-offset-3 active:bg-stone-50">
+                    <LogoTienda tienda={t} tam={32} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold">{INFO_TIENDAS[t].nombre}</span>
+                      {op ? (
+                        <>
+                          <span className="block text-sm text-stone-700">{pesos(op.efectivo.precio)} · {describirPresentacion(op.presentacion, producto)}</span>
+                          <span className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+                            <Distintivo tipo={op.efectivo.distintivo} amarillo={op.efectivo.estado === 'amarillo'} dias={op.efectivo.edadDias} />
+                            {op.efectivo.oferta && <span className="font-medium text-ok">oferta</span>}
+                          </span>
+                        </>
+                      ) : sin?.ultimo && (
+                        <span className="block text-sm text-stone-700">{sin.agotadoOnline ? 'Agotado online' : `Vencido (${hace(diasEntre(sin.ultimo.fecha_verificado, ahora))}) · toca para actualizar`}</span>
+                      )}
+                    </span>
+                    <span className="shrink-0 text-right">
+                      {op ? (
+                        <>
+                          <span className="block font-semibold">{op.precioUnidad != null ? `${pesos(op.precioUnidad)}/${u}` : pesos(op.efectivo.precio)}</span>
+                          {op.precioUnidad != null && precioMejor != null && op.precioUnidad > precioMejor && <span className="block text-sm text-stone-600">+{pesos(op.precioUnidad - precioMejor)}</span>}
+                        </>
+                      ) : sin?.ultimo && (
+                        <span className="block text-stone-600">{puViejo != null ? `${pesos(puViejo)}/${u}` : pesos(sin.ultimo.precio)}</span>
+                      )}
+                    </span>
+                    <span className="sr-only">. Toca para anotar precio</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        {sinPrecio.length > 0 && (
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2">
+            {sinPrecio.map((t) => (
+              <button key={t} type="button" onClick={() => abrirPrecio(t)} aria-label={`${INFO_TIENDAS[t].nombre}: anotar precio`} className="flex min-h-12 items-center gap-2 rounded-2xl border border-dashed border-stone-400 px-4 py-1 text-left active:bg-stone-100">
+                <LogoTienda tienda={t} tam={24} />
+                <span className="min-w-0">
+                  <span className="block leading-5">{INFO_TIENDAS[t].nombre}</span>
+                  <span className="block text-sm text-stone-600">Anotar precio</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
-      <a href={`#/historico/producto/${encodeURIComponent(id)}`} className="flex min-h-11 items-center justify-center text-marca">Ver cómo ha cambiado el precio →</a>
+      <div>
+        <details>
+          <summary className="plegable text-lg font-semibold"><h2>Marcas y tamaños · {presentaciones.length}{presentaciones.some((p) => p.ultimo_error) && <span className="ml-2 text-sm font-medium text-peligro">hay avisos</span>}</h2></summary>
+          {presentaciones.length === 0 && <p className="pb-2 text-sm text-stone-600">Ninguno todavía. Anota un precio o búscalo online.</p>}
+          {presentaciones.length > 0 && (
+            <ul className="divide-y divide-stone-200 rounded-2xl bg-white ring-1 ring-stone-200">
+              {[...presentaciones].sort((a, b) => TIENDAS.indexOf(a.tienda) - TIENDAS.indexOf(b.tienda)).map((p) => (
+                <li key={p.presentacion_id} className="flex items-center justify-between gap-2 py-2 pr-1 pl-4">
+                  <div className="min-w-0">
+                    <NombreTienda tienda={p.tienda} tam={16} className="text-sm" />
+                    <div className="truncate">{describirPresentacion(p, producto)}</div>
+                    <div className="text-sm text-stone-600">
+                      {p.auto ? (p.tienda === 'D1' ? 'automático si D1 atiende Riohacha' : 'se actualiza solo desde internet') : 'lo anotas tú'}
+                      {p.ultimo_error && <span className="text-peligro"> · {esTiendaVtex(p.tienda) ? mensajeDeTienda(p.ultimo_error, p.tienda) : p.ultimo_error}</span>}
+                    </div>
+                  </div>
+                  <Boton variante="fantasma" className="shrink-0 text-stone-700" onClick={() => setDialogo({ quitar: p })} aria-label={`Quitar ${describirPresentacion(p, producto)} de ${INFO_TIENDAS[p.tienda].nombre}`}>
+                    Quitar
+                  </Boton>
+                </li>
+              ))}
+            </ul>
+          )}
+        </details>
+        <LeyendaDistintivos />
+        <a href={`#/historico/producto/${encodeURIComponent(id)}`} className="flex min-h-12 items-center font-medium text-marca">Ver cómo ha cambiado el precio →</a>
+      </div>
 
       <Hoja abierta={dialogo === 'editar'} titulo="Editar producto" onCerrar={cerrar} protegida>
         <FormProducto inicial={producto} categorias={cat.categorias} onListo={cerrar} />
@@ -187,7 +226,7 @@ export function DetalleProducto({ id }: { id: string }) {
       </Hoja>
       <Hoja abierta={typeof dialogo === 'object' && dialogo !== null && 'quitar' in dialogo} titulo="¿Quitar esta marca y tamaño?" onCerrar={cerrar}>
         {typeof dialogo === 'object' && dialogo !== null && 'quitar' in dialogo && (
-          <div className="space-y-3">
+          <div className="space-y-4">
             <p>
               <strong>{describirPresentacion(dialogo.quitar, producto)}</strong> de {INFO_TIENDAS[dialogo.quitar.tienda].nombre}. Sus precios dejan de
               compararse.

@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState, type ReactNode } from 'react'
-import { Avisos } from '../componentes/ui.tsx'
+import { Avisos, Icono } from '../componentes/ui.tsx'
 import { buscarPreciosSolo } from '../componentes/VincularTodos.tsx'
 import { productoEliminado } from '@shared/esquema.ts'
 import { useMeta } from '../datos/consultas.ts'
@@ -19,14 +19,6 @@ import { AvisoVersion } from './AvisoVersion.tsx'
 import { EstadoConexion } from './EstadoConexion.tsx'
 import { InstalarEnIphone } from './InstalarEnIphone.tsx'
 import { useRuta, type Ruta } from './ruta.ts'
-
-function Icono({ children }: { children: ReactNode }) {
-  return (
-    <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-      {children}
-    </svg>
-  )
-}
 
 const PESTANAS: { vista: Ruta['vista']; hash: string; texto: string; icono: ReactNode }[] = [
   { vista: 'lista', hash: '#/lista', texto: 'Productos', icono: <Icono><path d="M9 6h11M9 12h11M9 18h11" /><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17" /></Icono> },
@@ -62,7 +54,8 @@ export function App() {
   const pendientes = usePendientesCompra()
   useVinculoAutomatico()
   return (
-    <div className="mx-auto min-h-dvh max-w-lg">
+    // `isolate`: la luz ambiental de cada pantalla queda detrás de su contenido y delante del fondo.
+    <div className="isolate mx-auto min-h-dvh max-w-lg">
       <InstalarEnIphone />
       <EstadoConexion />
       <AvisoVersion />
@@ -76,8 +69,9 @@ export function App() {
         {ruta.vista === 'ajustes' && <Ajustes />}
       </main>
       <Avisos />
-      <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200 bg-white/95 backdrop-blur" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        <div className="mx-auto flex max-w-lg">
+      {/* La franja entera recibe el toque: el que cae en el borde de la barra no debe marcar un producto de atrás. */}
+      <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-30 px-2" style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}>
+        <div className="vidrio mx-auto flex max-w-lg rounded-3xl p-1">
           {PESTANAS.map((p) => {
             const activa = p.vista === ruta.vista || (p.vista === 'lista' && ruta.vista === 'producto') || (p.vista === 'plan' && ruta.vista === 'mapa')
             return (
@@ -85,9 +79,9 @@ export function App() {
                 key={p.vista}
                 href={p.hash}
                 aria-current={activa ? 'page' : undefined}
-                className={`relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 [font-size:min(0.8125rem,3.4vw)] ${activa ? 'font-semibold text-marca' : 'text-stone-600'}`}
+                className={`relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[1.25rem] px-0.5 [font-size:min(0.8125rem,3.4vw)] leading-4 ${activa ? 'bg-marca/15 font-semibold text-teal-900' : 'text-stone-700'}`}
               >
-                <span className={`rounded-full px-4 py-0.5 ${activa ? 'bg-marca-suave' : ''}`}>{p.icono}</span>
+                {p.icono}
                 <span className="max-w-full truncate">{p.texto}</span>
                 {p.vista === 'compra' && pendientes > 0 && (
                   <span className="absolute top-1 left-1/2 ml-2 min-w-5 rounded-full bg-marca px-1 text-center text-xs font-bold text-white" aria-label={`${pendientes} por comprar`}>

@@ -8,10 +8,12 @@ export function AvisoVersion() {
   } = useRegisterSW()
   if (!hayNueva) return null
   return (
-    // Flota arriba (no empuja la pantalla mientras marcas productos).
+    <>
+    {/* Su alto, reservado al principio de la página: si no, taparía el título y sus botones. */}
+    <div aria-hidden className="h-12" />
     <div
       role="status"
-      className="fixed inset-x-0 z-30 mx-auto flex max-w-lg items-center justify-between gap-3 rounded-b-xl bg-marca px-4 py-2 text-sm text-white shadow-lg"
+      className="fixed inset-x-0 z-30 mx-auto flex max-w-lg items-center justify-between gap-4 rounded-b-xl bg-marca px-4 py-2 text-sm text-white shadow-lg"
       style={{ top: 0, paddingTop: 'calc(env(safe-area-inset-top) + 0.5rem)' }}
     >
       <span>Hay una versión nueva de la app.</span>
@@ -22,5 +24,6 @@ export function AvisoVersion() {
         </button>
       </span>
     </div>
+    </>
   )
 }

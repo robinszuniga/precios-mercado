@@ -28,7 +28,7 @@ function FichaPasillo({ texto, activa, onClick }: { texto: string; activa: boole
       type="button"
       aria-pressed={activa}
       onClick={onClick}
-      className={`min-h-11 max-w-full rounded-full border px-3 py-2 text-sm ${activa ? 'border-marca bg-marca-suave font-medium text-teal-900' : 'border-stone-300 bg-white text-stone-700'}`}
+      className={`min-h-12 max-w-full rounded-full border px-4 py-2 text-sm ${activa ? 'border-marca bg-marca-suave font-medium text-teal-900' : 'border-stone-300 bg-white text-stone-700'}`}
     >
       <span className="block truncate">{texto}</span>
     </button>
@@ -95,7 +95,7 @@ export function FormProducto({
   }
 
   return (
-    <form onSubmit={enviar} className="space-y-3">
+    <form onSubmit={enviar} className="space-y-4">
       <Campo etiqueta="Nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Arroz, aceite, huevos…" autoFocus required />
       <div role="group" aria-labelledby="etiqueta-pasillo">
         <span id="etiqueta-pasillo" className="mb-1 block text-sm text-stone-700">Pasillo {!sinPasilloAbierto && <span className="text-stone-600">(¿dónde lo encuentras en el súper?)</span>}</span>

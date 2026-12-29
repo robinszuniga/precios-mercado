@@ -206,7 +206,7 @@ describe('pantalla Empezar compra', () => {
     const otra = render(<Compra />)
     await screen.findByText('Tu compra de hoy')
     // El efecto que fija la barra corre cuando llega la consulta a la base local: se espera, no se asume.
-    await waitFor(() => expect(valor()).toBe('4.25rem'))
+    await waitFor(() => expect(valor()).toBe('4.5rem'))
     otra.unmount()
     expect(valor()).toBe('')
   })
@@ -279,13 +279,13 @@ describe('señal fantasma: dice la causa y deja reintentar', () => {
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
   })
 
-  it('un rechazo en inglés de la base se dice en palabras de persona; la pastilla es de 2 líneas como máximo, tiene un enlace de 44 px y reserva su alto abajo', async () => {
+  it('un rechazo en inglés de la base se dice en palabras de persona; la pastilla es de 2 líneas como máximo, tiene un enlace de 48 px y reserva su alto abajo', async () => {
     await conCola('Error: new row for relation "precios_actuales" violates check constraint "precios_actuales_precio_check"')
     const { unmount } = render(<EstadoConexion />)
     const texto = await screen.findByText(/1 por enviar · la nube no aceptó algunos datos \(revisa Ajustes\)/)
     expect(texto.textContent).not.toMatch(/precios_actuales|constraint/)
     expect(texto).toHaveClass('line-clamp-2')
-    expect(texto.closest('a')).toHaveClass('min-h-11')
+    expect(texto.closest('a')).toHaveClass('min-h-12')
     await waitFor(() => expect(document.documentElement.style.getPropertyValue('--pastilla')).toBe('5rem'))
     unmount()
     expect(document.documentElement.style.getPropertyValue('--pastilla')).toBe('')

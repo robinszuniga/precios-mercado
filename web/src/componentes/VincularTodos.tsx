@@ -16,7 +16,7 @@ const clave = (o: OpcionLote) => `${o.tienda}:${o.skuId}`
 
 function FilaOpcion({ o, unidad, nombre, marcada, onElegir }: { o: OpcionLote; unidad: Producto['unidad_base']; nombre: string; marcada: boolean; onElegir: () => void }) {
   return (
-    <label className={`flex min-h-11 cursor-pointer items-start gap-2 rounded-xl border px-2 py-2 ${marcada ? 'border-marca bg-marca-suave' : 'border-stone-200 bg-white'}`}>
+    <label className={`flex min-h-12 cursor-pointer items-start gap-2 rounded-xl border px-2 py-2 ${marcada ? 'border-marca bg-marca-suave' : 'border-stone-200 bg-white'}`}>
       <input type="radio" name={nombre} className="mt-1 size-5 accent-marca" checked={marcada} onChange={onElegir} />
       <span className="min-w-0 flex-1 text-sm">
         <span className="block font-medium">{o.nombre}</span>
@@ -84,7 +84,7 @@ export function VincularTodos({ onListo }: { onListo: () => void }) {
   if (fase.tipo === 'buscando' || fase.tipo === 'vinculando') {
     const pct = fase.total ? Math.round((fase.hechos / fase.total) * 100) : 0
     return (
-      <div className="space-y-3 pb-4" aria-busy="true">
+      <div className="space-y-4 pb-4" aria-busy="true">
         <p className="text-stone-700">
           {fase.tipo === 'buscando'
             ? `Buscando tus productos en Olímpica, Éxito y D1${fase.total ? ` (${fase.hechos} de ${fase.total})` : ''}…`
@@ -100,7 +100,7 @@ export function VincularTodos({ onListo }: { onListo: () => void }) {
 
   if (fase.tipo === 'listo') {
     return (
-      <div className="space-y-3 pb-4">
+      <div className="space-y-4 pb-4">
         <p>{fase.texto}</p>
         <Boton className="w-full" onClick={onListo}>Cerrar</Boton>
       </div>
@@ -110,7 +110,7 @@ export function VincularTodos({ onListo }: { onListo: () => void }) {
   const { solos, dudosos, sinResultado, fallo } = fase
   const aVincular = dudosos.filter((d) => eleccion[d.producto.producto_id] !== 'ninguno').length
   return (
-    <div className="space-y-3 pb-4">
+    <div className="space-y-4 pb-4">
       <p className={solos ? 'font-medium text-ok' : 'text-stone-700'}>
         {solos ? `✔ ${solos === 1 ? '1 producto quedó' : `${solos} productos quedaron`} con precio de internet, solos.` : 'Ninguno coincidió sin duda.'}
       </p>
@@ -125,11 +125,11 @@ export function VincularTodos({ onListo }: { onListo: () => void }) {
             return (
               <Tarjeta key={id} className="space-y-2">
                 <h3 className="font-semibold">{d.producto.nombre}</h3>
-                <div role="radiogroup" aria-label={`Opciones para ${d.producto.nombre}`} className="space-y-1.5">
+                <div role="radiogroup" aria-label={`Opciones para ${d.producto.nombre}`} className="space-y-2">
                   {d.opciones.map((o) => (
                     <FilaOpcion key={clave(o)} o={o} unidad={d.producto.unidad_base} nombre={id} marcada={eleccion[id] === clave(o)} onElegir={() => setEleccion({ ...eleccion, [id]: clave(o) })} />
                   ))}
-                  <label className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-2 ${eleccion[id] === 'ninguno' ? 'border-marca bg-marca-suave' : 'border-stone-200 bg-white'}`}>
+                  <label className={`flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border px-2 ${eleccion[id] === 'ninguno' ? 'border-marca bg-marca-suave' : 'border-stone-200 bg-white'}`}>
                     <input type="radio" name={id} className="size-5 accent-marca" checked={eleccion[id] === 'ninguno'} onChange={() => setEleccion({ ...eleccion, [id]: 'ninguno' })} />
                     <span className="text-sm">Ninguno de estos</span>
                   </label>

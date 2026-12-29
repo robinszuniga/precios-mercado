@@ -16,7 +16,45 @@ const VARIANTES: Record<Variante, string> = {
 }
 
 export function Boton({ variante = 'primario', className = '', ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variante?: Variante; ref?: Ref<HTMLButtonElement> }) {
-  return <button type="button" className={`min-h-11 rounded-xl px-4 py-2.5 font-medium transition-colors ${VARIANTES[variante]} ${className}`} {...p} />
+  return <button type="button" className={`min-h-12 rounded-xl px-4 py-2 font-medium transition-colors ${VARIANTES[variante]} ${className}`} {...p} />
+}
+
+/** Ícono de línea de 24 px; hereda el color del texto. */
+export function Icono({ children }: { children: ReactNode }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="size-6 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      {children}
+    </svg>
+  )
+}
+
+/** Botón cuadrado con ícono arriba, para acciones secundarias en fila (ver Plan). */
+export function BotonMosaico({ icono, children, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { icono: ReactNode }) {
+  return (
+    <button type="button" className="flex min-h-20 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl bg-white p-2 text-center text-sm font-medium ring-1 ring-stone-200 active:bg-stone-50 disabled:text-stone-500" {...p}>
+      <span className="text-marca">{icono}</span>
+      {children}
+    </button>
+  )
+}
+
+const COLOR_TIENDA: Record<Tienda, string> = {
+  EXITO: 'var(--color-exito)', OLIMPICA: 'var(--color-olimpica)', D1: 'var(--color-d1)', METRO: 'var(--color-metro)', ARA: 'var(--color-ara)',
+}
+
+/** Luz ambiental: un resplandor arriba con el color de la tienda que gana. Es adorno: va detrás de todo y no recibe toques. */
+export function LuzAmbiental({ tienda, segunda }: { tienda: Tienda; segunda?: Tienda }) {
+  const mezcla = (color: string, pct: number) => `color-mix(in srgb, ${color} ${pct}%, transparent)`
+  return (
+    <div
+      aria-hidden
+      data-luz={tienda}
+      className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[30rem]"
+      style={{
+        background: `radial-gradient(90% 72% at 12% 24%, ${mezcla(COLOR_TIENDA[tienda], 22)}, transparent 72%), radial-gradient(72% 56% at 100% 8%, ${mezcla(segunda ? COLOR_TIENDA[segunda] : 'var(--color-marca)', 22)}, transparent 72%)`,
+      }}
+    />
+  )
 }
 
 /** Lo que tarda en activarse un botón que confirma algo irreversible (ver `BotonConfirmar`). */
@@ -39,13 +77,13 @@ export function BotonConfirmar({ espera = ESPERA_CONFIRMAR_MS, disabled, ...p }:
 /** Botón de solo ícono: siempre 44 × 44 px, lo mínimo para el pulgar. */
 export function BotonIcono({ etiqueta, className = '', children, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { etiqueta: string }) {
   return (
-    <button type="button" aria-label={etiqueta} title={etiqueta} className={`grid size-11 shrink-0 place-items-center rounded-full active:bg-stone-200 ${className}`} {...p}>
+    <button type="button" aria-label={etiqueta} title={etiqueta} className={`grid size-12 shrink-0 place-items-center rounded-full active:bg-stone-200 ${className}`} {...p}>
       {children}
     </button>
   )
 }
 
-const CLASE_CAMPO = 'min-h-11 w-full rounded-xl border border-stone-400 bg-white px-3 py-2.5 outline-none focus:border-marca focus:ring-2 focus:ring-marca/30'
+const CLASE_CAMPO = 'min-h-12 w-full rounded-xl border border-stone-400 bg-white px-4 py-2 outline-none focus:border-marca focus:ring-2 focus:ring-marca/30'
 
 export function Campo({ etiqueta, ayuda, aviso, className = '', inputRef, ...p }: InputHTMLAttributes<HTMLInputElement> & { etiqueta: string; ayuda?: ReactNode; aviso?: ReactNode; inputRef?: Ref<HTMLInputElement> }) {
   const id = useId()
@@ -82,7 +120,7 @@ export function Selector({ etiqueta, children, className = '', ...p }: SelectHTM
 
 export function Casilla({ etiqueta, checked, onChange }: { etiqueta: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex min-h-11 items-center gap-3">
+    <label className="flex min-h-12 items-center gap-4">
       <input type="checkbox" className="size-5 accent-marca" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span>{etiqueta}</span>
     </label>
@@ -118,7 +156,7 @@ export function Pasos({ valor, paso, minimo = 0, etiqueta, sufijo, onCambio }: {
             if (e.key === 'Enter') e.currentTarget.blur()
             if (e.key === 'Escape') { cancelado.current = true; e.currentTarget.blur() }
           }}
-          className="w-14 rounded-lg border border-stone-300 bg-white py-1.5 text-center tabular-nums"
+          className="w-14 rounded-lg border border-stone-300 bg-white py-2 text-center tabular-nums"
         />
         {sufijo && <span aria-hidden>{sufijo}</span>}
       </span>
@@ -145,8 +183,10 @@ function contarHoja(delta: number) {
  * Hoja que sube desde abajo, cómoda con una mano. El botón Atrás de Android la cierra (en vez de salir de la
  * pantalla). Con `protegida`, tocar afuera no la cierra (para no perder lo escrito).
  */
-export function Hoja({ abierta, titulo, onCerrar, children, protegida = false }: {
+export function Hoja({ abierta, titulo, onCerrar, children, protegida = false, solida = false }: {
   abierta: boolean; titulo: string; onCerrar: () => void; children: ReactNode; protegida?: boolean
+  /** Sin vidrio detrás: para el modo tienda, donde manda el contraste y la cámara ya ocupa al celular. */
+  solida?: boolean
 }) {
   const idTitulo = useId()
   const caja = useRef<HTMLDivElement>(null)
@@ -193,7 +233,7 @@ export function Hoja({ abierta, titulo, onCerrar, children, protegida = false }:
   if (!abierta) return null
   return createPortal(
     <div
-      className="fixed inset-0 z-40 flex animate-aparecer items-end justify-center bg-black/40 motion-reduce:animate-none"
+      className={`fixed inset-0 z-40 flex animate-aparecer items-end justify-center bg-black/40 motion-reduce:animate-none ${solida ? '' : 'backdrop-blur-sm'}`}
       style={teclado ? { paddingBottom: teclado } : undefined}
       onClick={() => { if (!protegida) onCerrar() }}
     >
@@ -206,9 +246,9 @@ export function Hoja({ abierta, titulo, onCerrar, children, protegida = false }:
         className="abajo-seguro max-h-[calc(100dvh-5.5rem)] w-full max-w-lg animate-subir overflow-y-auto rounded-t-3xl bg-fondo px-4 pt-2 motion-reduce:animate-none"
         onClick={(e) => e.stopPropagation()}
       >
-        <div aria-hidden className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-stone-300" />
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 id={idTitulo} className="text-lg font-semibold">{titulo}</h2>
+        <div aria-hidden className="mx-auto mb-2 h-2 w-10 rounded-full bg-stone-300" />
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <h2 id={idTitulo} className="min-w-0 text-xl font-bold break-words">{titulo}</h2>
           <BotonIcono etiqueta="Cerrar" data-cerrar className="text-2xl text-stone-600" onClick={onCerrar}>×</BotonIcono>
         </div>
         {children}
@@ -224,12 +264,12 @@ export function PieFijo({ children }: { children: ReactNode }) {
 }
 
 export function Tarjeta({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl bg-white p-3 shadow-sm ring-1 ring-stone-200 ${className}`}>{children}</div>
+  return <div className={`rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200 ${className}`}>{children}</div>
 }
 
 export function Titulo({ children, accion, sub }: { children: ReactNode; accion?: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="mb-3 flex items-start justify-between gap-2">
+    <div className="mb-4 flex items-start justify-between gap-2">
       <div className="min-w-0">
         {/* tabIndex -1: se puede llevar el foco aquí cuando el botón que se tocó desaparece (ver Lista). */}
         <h1 tabIndex={-1} className="text-xl font-bold outline-none">{children}</h1>
@@ -247,7 +287,7 @@ export function Vacio({ children }: { children: ReactNode }) {
 /** Mientras se abre la base local: bloques grises en vez de pantalla en blanco. */
 export function Cargando() {
   return (
-    <div className="space-y-3" aria-busy="true" aria-label="Cargando">
+    <div className="space-y-4" aria-busy="true" aria-label="Cargando">
       {[0, 1, 2].map((i) => <div key={i} className="h-16 animate-pulse rounded-2xl bg-stone-200 motion-reduce:animate-none" />)}
     </div>
   )
@@ -315,7 +355,7 @@ export function LogoTienda({ tienda, tam = 20 }: { tienda: Tienda; tam?: number 
 
 export function NombreTienda({ tienda, className = '', tam }: { tienda: Tienda; className?: string; tam?: number }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 ${className}`}>
+    <span className={`inline-flex items-center gap-2 ${className}`}>
       <LogoTienda tienda={tienda} tam={tam} />
       {INFO_TIENDAS[tienda].nombre}
     </span>
@@ -328,7 +368,7 @@ export function ChipTienda({ tienda, activo, onClick }: { tienda: Tienda; activo
       type="button"
       aria-pressed={activo}
       onClick={onClick}
-      className={`min-h-11 rounded-full border px-3 py-2 text-sm ${activo ? 'border-marca bg-marca-suave font-medium text-teal-900' : 'border-stone-300 bg-white text-stone-600'}`}
+      className={`min-h-12 rounded-full border px-4 py-2 text-sm ${activo ? 'border-marca bg-marca-suave font-medium text-teal-900' : 'border-stone-300 bg-white text-stone-600'}`}
     >
       <NombreTienda tienda={tienda} />
       {activo && <span className="sr-only"> (seleccionada)</span>}
@@ -356,14 +396,14 @@ export function Distintivo({ tipo, amarillo, dias }: { tipo: TipoDistintivo; ama
   const edad = dias == null ? '' : dias === 0 ? '<1 d' : `${dias} d`
   const texto = edad ? `${TEXTO_DISTINTIVO[tipo]} · ${edad}` : TEXTO_DISTINTIVO[tipo]
   const titulo = dias == null ? undefined : dias === 0 ? 'Actualizado hace menos de 1 día' : `Actualizado hace ${dias} día${dias === 1 ? '' : 's'}`
-  return <span title={titulo} className={`whitespace-nowrap rounded-md px-1.5 py-0.5 text-xs ${color}`}>{texto}</span>
+  return <span title={titulo} className={`whitespace-nowrap rounded-md px-2 py-0.5 text-xs ${color}`}>{texto}</span>
 }
 
 export function LeyendaDistintivos() {
   return (
     <details className="text-sm text-stone-700">
-      <summary className="min-h-11 cursor-pointer py-2 text-marca">¿Qué significan las etiquetas?</summary>
-      <ul className="space-y-1.5 pb-2">
+      <summary className="plegable text-base font-medium text-tinta">¿Qué significan las etiquetas?</summary>
+      <ul className="space-y-2 pb-2">
         <li><Distintivo tipo="tienda" /> lo anotaste o pagaste tú en la tienda. Es el que manda.</li>
         <li><Distintivo tipo="online" /> precio de la tienda online para Riohacha.</li>
         <li><Distintivo tipo="online_nac" /> la tienda online no atiende Riohacha: es el precio nacional (Bogotá). Puede no ser el de la góndola.</li>
@@ -399,16 +439,16 @@ export function Avisos() {
   const hayHoja = useSyncExternalStore((f) => { oyentesHoja.add(f); return () => oyentesHoja.delete(f) }, () => hojasAbiertas > 0)
   // Con una hoja abierta van arriba, en el espacio libre sobre la hoja: abajo taparían sus botones y un toque del
   // pulgar desharía lo anterior sin querer.
-  const lugar = hayHoja ? { top: 'calc(env(safe-area-inset-top) + 0.75rem)' } : { bottom: 'calc(env(safe-area-inset-bottom) + 4.75rem + var(--barra-acciones, 0rem))' }
+  const lugar = hayHoja ? { top: 'calc(env(safe-area-inset-top) + 0.75rem)' } : { bottom: 'calc(var(--nav) + 0.5rem + var(--barra-acciones, 0rem))' }
   return createPortal(
     <div className="pointer-events-none fixed inset-x-0 z-50 mx-auto flex max-w-lg flex-col gap-2 px-4" style={lugar} data-lugar={hayHoja ? 'arriba' : 'abajo'} role="status" aria-live="polite">
       {lista.map((a) => (
-        <div key={a.id} className="pointer-events-auto flex animate-subir items-center justify-between gap-3 rounded-xl bg-tinta px-4 py-2 text-sm text-white shadow-lg motion-reduce:animate-none">
+        <div key={a.id} className="pointer-events-auto flex animate-subir items-center justify-between gap-4 rounded-xl bg-tinta px-4 py-2 text-sm text-white shadow-lg motion-reduce:animate-none">
           <span>{a.texto}</span>
           {a.deshacer && (
             <button
               type="button"
-              className="min-h-11 shrink-0 px-2 font-semibold text-teal-300"
+              className="min-h-12 shrink-0 px-2 font-semibold text-teal-300"
               onClick={async () => { avisos = avisos.filter((x) => x.id !== a.id); emitir(); await a.deshacer!() }}
             >
               Deshacer

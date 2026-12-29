@@ -127,7 +127,7 @@ export function AlCarrito({ d, producto, cat, sugerencia, tiendasHoy, onListo }:
 
   const u = etiquetaVisible(producto.unidad_base)
   return (
-    <form onSubmit={enviar} className="space-y-3">
+    <form onSubmit={enviar} className="space-y-4">
       <Selector etiqueta="Tienda" value={tienda} onChange={(e) => cambiarTienda(e.target.value as Tienda)}>
         {TIENDAS.map((t) => <option key={t} value={t}>{INFO_TIENDAS[t].nombre}</option>)}
       </Selector>
@@ -217,7 +217,7 @@ export function ItemLibre({ compraId, onListo, crear, existente }: {
   const ocupado = useRef(false)
   return (
     <form
-      className="space-y-3"
+      className="space-y-4"
       onSubmit={async (e) => {
         e.preventDefault()
         if (!nombre.trim() || !nP || !nC || ocupado.current) return

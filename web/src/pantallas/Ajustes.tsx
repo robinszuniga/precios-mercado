@@ -1,3 +1,4 @@
+import { useCuenta } from '../app/Acceso.tsx'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { mensajeDeTienda } from '@shared/vtex/mensajes.ts'
@@ -25,7 +26,7 @@ function hora(ms: number | null) {
 function Seccion({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
     <section className="space-y-2">
-      <h2 className="px-1 text-sm font-semibold tracking-wide text-stone-600 uppercase">{titulo}</h2>
+      <h2 className="px-1 text-lg font-semibold text-stone-800">{titulo}</h2>
       {children}
     </section>
   )
@@ -61,13 +62,13 @@ function Reglas() {
     )
   }
   return (
-    <Tarjeta className="space-y-3">
+    <Tarjeta className="space-y-4">
       {campo('ahorro_minimo_tienda', 'Cuánto te cuesta ir a otra tienda ($)', c.ahorroMinimoTienda, { ayuda: 'El plan solo te manda a otra tienda si ahorras más que esto (pasaje, tiempo).', cero: true })}
       {campo('alerta_presupuesto', 'Avisarme al llegar al … % del presupuesto', c.alertaPresupuesto, { escala: 100 })}
       {campo('meta_ahorro_mes', 'Meta de ahorro al mes ($)', c.metaAhorroMes, { ayuda: 'Cuánto quieres ahorrar al mes comparando tiendas. En Historial → «Mis números» ves cómo vas. Déjala en 0 si no quieres meta.', cero: true })}
       <details>
-        <summary className="min-h-11 cursor-pointer py-2 text-sm text-marca">Cuándo un precio se considera viejo</summary>
-        <div className="space-y-3 pt-1">
+        <summary className="min-h-12 cursor-pointer py-2 text-sm text-marca">Cuándo un precio se considera viejo</summary>
+        <div className="space-y-4 pt-1">
           {campo('vigencia_tienda_amarillo_dias', 'Precio de tienda al día (días)', c.vigencias.tiendaAmarillo, { ayuda: 'Después se muestra “en tienda · N d” en amarillo.' })}
           {campo('vigencia_tienda_max_dias', 'Precio de tienda vencido (días)', c.vigencias.tiendaMax, { ayuda: 'Después ya no cuenta para recomendar.' })}
           {campo('vigencia_auto_dias', 'Precio de internet vale (días)', c.vigencias.auto)}
@@ -96,8 +97,8 @@ function Pasillos() {
           <li key={c.categoria_id} className="flex items-center justify-between">
             <span>{c.nombre}</span>
             <span className="flex">
-              <button type="button" aria-label={`Subir ${c.nombre}`} disabled={i === 0} className="grid size-11 place-items-center text-lg disabled:text-stone-300" onClick={() => void mover(i, -1)}>↑</button>
-              <button type="button" aria-label={`Bajar ${c.nombre}`} disabled={i === cat.categorias.length - 1} className="grid size-11 place-items-center text-lg disabled:text-stone-300" onClick={() => void mover(i, 1)}>↓</button>
+              <button type="button" aria-label={`Subir ${c.nombre}`} disabled={i === 0} className="grid size-12 place-items-center text-lg disabled:text-stone-300" onClick={() => void mover(i, -1)}>↑</button>
+              <button type="button" aria-label={`Bajar ${c.nombre}`} disabled={i === cat.categorias.length - 1} className="grid size-12 place-items-center text-lg disabled:text-stone-300" onClick={() => void mover(i, 1)}>↓</button>
             </span>
           </li>
         ))}
@@ -113,7 +114,7 @@ function Archivados() {
   return (
     <Tarjeta>
       <details>
-        <summary className="min-h-11 cursor-pointer py-2 font-semibold">Productos archivados ({archivados.length})</summary>
+        <summary className="min-h-12 cursor-pointer py-2 font-semibold">Productos archivados ({archivados.length})</summary>
         <ul className="divide-y divide-stone-100">
           {archivados.map((p) => (
             <li key={p.producto_id} className="flex flex-wrap items-center justify-between gap-x-2">
@@ -182,8 +183,8 @@ function Regiones() {
           </div>
         )
       })}
-      <div className="flex items-center gap-1.5 py-2"><NombreTienda tienda="ARA" tam={18} /><span className="text-stone-700">· no vende online: lo anotas tú</span></div>
-      <div className="flex items-center gap-1.5 pb-2"><NombreTienda tienda="METRO" tam={18} /><span className="text-stone-700">· su página de internet es la de Jumbo y no llega a Riohacha: lo anotas tú</span></div>
+      <div className="flex items-center gap-2 py-2"><NombreTienda tienda="ARA" tam={18} /><span className="text-stone-700">· no vende online: lo anotas tú</span></div>
+      <div className="flex items-center gap-2 pb-2"><NombreTienda tienda="METRO" tam={18} /><span className="text-stone-700">· su página de internet es la de Jumbo y no llega a Riohacha: lo anotas tú</span></div>
       {msg && <p role="status">{msg}</p>}
     </Tarjeta>
   )
@@ -264,7 +265,7 @@ function Dispositivo() {
         ? <p role="status" className="font-medium text-ok">{resultadoRespaldo.texto}</p>
         : <ErrorTexto>{resultadoRespaldo.texto}</ErrorTexto>)}
       <details>
-        <summary className="min-h-11 cursor-pointer py-2 text-marca">Instalar la app en el celular</summary>
+        <summary className="min-h-12 cursor-pointer py-2 text-marca">Instalar la app en el celular</summary>
         <ul className="list-disc space-y-1 pl-5 text-stone-700">
           <li><strong>Android (Chrome):</strong> menú ⋮ → Instalar app.</li>
           <li><strong>iPhone (Safari):</strong> botón Compartir (cuadrito con flecha) → “Añadir a pantalla de inicio”.</li>
@@ -279,8 +280,8 @@ function Avanzado() {
   const rechazados = useLiveQuery(() => db.rechazados.toArray(), []) ?? []
   const sync = useMeta<EstadoSync>('estadoSync', { enCurso: false, ultimoOk: null, error: null })
   return (
-    <details className="rounded-2xl bg-white p-3 text-sm ring-1 ring-stone-200">
-      <summary className="min-h-11 cursor-pointer py-2 font-semibold">Avanzado (diagnóstico)</summary>
+    <details className="rounded-2xl bg-white p-4 text-sm ring-1 ring-stone-200">
+      <summary className="min-h-12 cursor-pointer py-2 font-semibold">Avanzado (diagnóstico)</summary>
       <div className="space-y-2 pt-2">
         {sync.error && <p className="text-peligro">Último error: {sync.error}</p>}
         {rechazados.length > 0 && (
@@ -308,11 +309,24 @@ function Avanzado() {
   )
 }
 
+function TuCuenta() {
+  const cuenta = useCuenta()
+  if (!cuenta) return null
+  return (
+    <Seccion titulo="Tu cuenta">
+      <Tarjeta className="space-y-2">
+        <p className="break-words">{cuenta.correo}</p>
+        <Boton variante="secundario" className="w-full" onClick={cuenta.salir}>Cerrar sesión</Boton>
+      </Tarjeta>
+    </Seccion>
+  )
+}
+
 export function Ajustes() {
   const cat = useCatalogo()
   if (!cat) return <Cargando />
   return (
-    <section className="space-y-5">
+    <section className="space-y-6">
       <Titulo>Ajustes</Titulo>
       <Seccion titulo="Mi mercado">
         <Tarjeta>
@@ -332,6 +346,7 @@ export function Ajustes() {
       <Seccion titulo="Este celular">
         <Dispositivo />
       </Seccion>
+      <TuCuenta />
       <Avanzado />
       <p className="text-center text-xs text-stone-600">Precios de Mercado · versión {__VERSION__}</p>
     </section>

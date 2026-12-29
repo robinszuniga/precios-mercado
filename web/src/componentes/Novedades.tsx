@@ -51,7 +51,7 @@ export function Novedades({ className = '' }: { className?: string }) {
 
   const linea = ({ m, p }: { m: Movimiento; p: { producto_id: string; nombre: string } }, baja: boolean) => (
     <li key={`${m.presentacion_id}`}>
-      <a href={`#/producto/${encodeURIComponent(p.producto_id)}`} className="flex min-h-11 items-center gap-2 py-1">
+      <a href={`#/producto/${encodeURIComponent(p.producto_id)}`} className="flex min-h-12 items-center gap-2 py-1">
         <span aria-hidden className={`text-lg font-bold ${baja ? 'text-ok' : 'text-peligro'}`}>{baja ? '↓' : '↑'}</span>
         <span className="min-w-0">
           <span className="font-medium">{p.nombre}</span> {baja ? 'bajó' : 'subió'} {Math.round(Math.abs(m.variacion) * 100)} % en {INFO_TIENDAS[m.tienda].nombre}
@@ -65,7 +65,7 @@ export function Novedades({ className = '' }: { className?: string }) {
     <Tarjeta className={`space-y-1 ${className}`}>
       <div className="flex items-center justify-between gap-2">
         <h2 className="font-semibold">Novedades</h2>
-        <button type="button" className="min-h-11 px-2 text-sm text-stone-600 underline" onClick={() => void guardarMeta('novedadesOcultas', Date.now())}>Ocultar</button>
+        <button type="button" className="min-h-12 px-2 text-sm text-stone-600 underline" onClick={() => void guardarMeta('novedadesOcultas', Date.now())}>Ocultar</button>
       </div>
       {(b.length > 0 || s.length > 0) && (
         <ul className="text-sm">

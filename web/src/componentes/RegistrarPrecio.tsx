@@ -148,7 +148,7 @@ export function RegistrarPrecio({
   )
 
   return (
-    <form onSubmit={enviar} className="space-y-3">
+    <form onSubmit={enviar} className="space-y-4">
       <Selector etiqueta="Tienda" value={tienda} onChange={(e) => cambiarTienda(e.target.value as Tienda)}>
         {TIENDAS.map((t) => <option key={t} value={t}>{INFO_TIENDAS[t].nombre}</option>)}
       </Selector>
@@ -160,7 +160,7 @@ export function RegistrarPrecio({
         <div>
           <Casilla etiqueta={`Es el precio de la página de ${INFO_TIENDAS[tienda].nombre} (nacional)`} checked={dePagina} onChange={(v) => { setDePagina(v); setConfirmando(false) }} />
           {dePagina && (
-            <a href={enlace} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center justify-center rounded-xl bg-white px-4 py-2.5 font-medium text-stone-800 ring-1 ring-stone-300">
+            <a href={enlace} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center justify-center rounded-xl bg-white px-4 py-2 font-medium text-stone-800 ring-1 ring-stone-300">
               Buscarlo en {INFO_TIENDAS[tienda].nombre} ↗
             </a>
           )}

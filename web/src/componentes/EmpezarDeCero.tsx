@@ -36,7 +36,7 @@ export function EmpezarDeCero({ abierta, onCerrar, onHecho }: { abierta: boolean
 
   return (
     <Hoja abierta={abierta} titulo="Empezar de cero" onCerrar={onCerrar}>
-      <div className="space-y-3">
+      <div className="space-y-4">
         {contando ? (
           <p role="status">Contando lo que hay…</p>
         ) : nada ? (

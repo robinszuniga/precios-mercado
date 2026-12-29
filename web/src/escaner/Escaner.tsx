@@ -102,7 +102,7 @@ export function Escaner({ onCodigo, onCancelar, ignorar }: { onCodigo: (ean: str
   const escrito = normalizarEan(manual)
   const escritoOk = eanValido(escrito)
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {estado !== 'error' && (
         <div className="relative overflow-hidden rounded-2xl bg-black">
           <video ref={video} playsInline muted className="aspect-[4/3] w-full object-cover" aria-label="Cámara" />

@@ -78,7 +78,7 @@ export function Vincular({ producto, yaVinculadas, onListo, onAnotar }: {
   if (otras) {
     const pendientes = otras.filter((o) => !yaVinculadas.some((p) => p.tienda === o.tienda && p.sku_id === o.skuId))
     return (
-      <div className="space-y-3">
+      <div className="space-y-4">
         <p className="text-sm text-stone-600">Listo. Con el mismo código de barras encontré esto en las otras tiendas:</p>
         {pendientes.length === 0 && !error && <p className="text-stone-700">No aparece en las otras tiendas online.</p>}
         <ul className="divide-y divide-stone-100">
@@ -112,7 +112,7 @@ export function Vincular({ producto, yaVinculadas, onListo, onAnotar }: {
     const c = parseContenido(tamano)
     const ok = !!c && c.unidad === producto.unidad_base
     return (
-      <div className="space-y-3">
+      <div className="space-y-4">
         <div>
           <NombreTienda tienda={elegido.tienda} className="text-sm" />
           <div className="font-medium">{elegido.nombre}</div>
@@ -134,7 +134,7 @@ export function Vincular({ producto, yaVinculadas, onListo, onAnotar }: {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <Selector etiqueta="Tienda" value={tienda} onChange={(e) => setTienda(e.target.value as TiendaVtex)}>
         {TIENDAS_VTEX.map((t) => <option key={t} value={t}>{INFO_TIENDAS[t].nombre}</option>)}
       </Selector>

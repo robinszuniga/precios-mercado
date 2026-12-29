@@ -53,12 +53,12 @@ function HistoricoProducto({ cat, producto }: { cat: Catalogo; producto: Product
 
   const u = etiquetaVisible(producto.unidad_base)
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">{producto.nombre}</h2>
         <div className="flex rounded-full border border-stone-300 bg-white text-sm" role="group" aria-label="Ver precio">
           {[true, false].map((v) => (
-            <button key={String(v)} type="button" aria-pressed={porUnidad === v} onClick={() => setPorUnidad(v)} className={`min-h-11 rounded-full px-3 ${porUnidad === v ? 'bg-marca-suave font-semibold text-teal-900' : 'text-stone-700'}`}>
+            <button key={String(v)} type="button" aria-pressed={porUnidad === v} onClick={() => setPorUnidad(v)} className={`min-h-12 rounded-full px-4 ${porUnidad === v ? 'bg-marca-suave font-semibold text-teal-900' : 'text-stone-700'}`}>
               {v ? `por ${u}` : 'por paquete'}
             </button>
           ))}
@@ -111,8 +111,8 @@ function ResumenCompra({ cat, compraId }: { cat: Catalogo; compraId: string }) {
   }
   const sobro = compra.presupuesto != null && compra.total_final != null ? compra.presupuesto - compra.total_final : null
   return (
-    <div className="space-y-3">
-      <a href="#/historico" className="inline-flex min-h-11 items-center text-marca">← Historial</a>
+    <div className="space-y-4">
+      <a href="#/historico" className="inline-flex min-h-12 items-center text-marca">← Historial</a>
       <Titulo>Compra del {fecha(compra.fecha_cierre || compra.fecha_inicio)}</Titulo>
       <Tarjeta className="space-y-1">
         {ref && compra.ahorro != null && (
@@ -167,12 +167,12 @@ function ResumenCompra({ cat, compraId }: { cat: Catalogo; compraId: string }) {
           )}
         </Tarjeta>
       )}
-      <a href="#/compra" className="flex min-h-11 items-center justify-center rounded-xl bg-marca px-4 font-medium text-white active:bg-teal-800">Empezar otra compra</a>
+      <a href="#/compra" className="flex min-h-12 items-center justify-center rounded-xl bg-marca px-4 font-medium text-white active:bg-teal-800">Empezar otra compra</a>
       <Tarjeta>
         <h2 className="mb-1 font-semibold">Lo que compraste</h2>
         <ul className="divide-y divide-stone-100 text-sm">
           {comprados.map((d) => (
-            <li key={d.detalle_id} className="flex justify-between gap-2 py-1.5">
+            <li key={d.detalle_id} className="flex justify-between gap-2 py-2">
               <span className="min-w-0">
                 {(d.producto_id ? cat.producto.get(d.producto_id)?.nombre : '') || d.nombre_libre || 'Producto eliminado'}
                 <span className="text-stone-600"> · {formatoNumero(d.cantidad ?? 0)} × {pesos(d.precio_unitario)}{d.tienda && ` · ${INFO_TIENDAS[d.tienda].nombre}`}</span>
@@ -219,11 +219,11 @@ export function Historico({ productoId, compraId }: { productoId?: string; compr
       )}
       <MisNumeros />
       <div>
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ver cómo cambia el precio de…" aria-label="Buscar producto para ver cómo cambia su precio" className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5" />
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ver cómo cambia el precio de…" aria-label="Buscar producto para ver cómo cambia su precio" className="w-full rounded-xl border border-stone-300 bg-white px-4 py-2" />
         {encontrados.length > 0 && (
           <ul className="mt-1 rounded-xl bg-white ring-1 ring-stone-200">
             {encontrados.map((p) => (
-              <li key={p.producto_id}><a className="flex min-h-11 items-center px-3" href={`#/historico/producto/${encodeURIComponent(p.producto_id)}`} onClick={() => setQ('')}>{p.nombre}</a></li>
+              <li key={p.producto_id}><a className="flex min-h-12 items-center px-4" href={`#/historico/producto/${encodeURIComponent(p.producto_id)}`} onClick={() => setQ('')}>{p.nombre}</a></li>
             ))}
           </ul>
         )}
@@ -235,7 +235,7 @@ export function Historico({ productoId, compraId }: { productoId?: string; compr
         <ul className="space-y-2">
           {compras.map((c) => (
             <li key={c.compra_id}>
-              <a href={`#/historico/compra/${encodeURIComponent(c.compra_id)}`} className="flex items-center justify-between rounded-2xl bg-white p-3 ring-1 ring-stone-200 active:bg-stone-50">
+              <a href={`#/historico/compra/${encodeURIComponent(c.compra_id)}`} className="flex items-center justify-between rounded-2xl bg-white p-4 ring-1 ring-stone-200 active:bg-stone-50">
                 <span>
                   <span className="block font-medium">{fecha(c.fecha_cierre || c.fecha_inicio)}</span>
                   {c.ahorro != null && c.tienda_referencia && (

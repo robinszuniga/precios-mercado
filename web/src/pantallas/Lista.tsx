@@ -35,7 +35,7 @@ function FilaProducto({ p, cat, ahora, enLista, onAlternar, marcado }: {
           role="checkbox"
           aria-checked={marcado}
           onClick={onAlternar}
-          className={`flex min-h-14 w-full items-center gap-3 rounded-xl px-1 py-1.5 text-left active:bg-stone-100 ${marcado ? 'bg-marca-suave/60' : ''}`}
+          className={`flex min-h-14 w-full items-center gap-4 rounded-xl px-1 py-2 text-left active:bg-stone-100 ${marcado ? 'bg-marca-suave/60' : ''}`}
         >
           <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-md border-2 text-lg font-bold ${marcado ? 'border-marca bg-marca text-white' : 'border-stone-400 bg-white text-transparent'}`}>✓</span>
           <span className="min-w-0 flex-1">
@@ -49,12 +49,12 @@ function FilaProducto({ p, cat, ahora, enLista, onAlternar, marcado }: {
     )
   }
   return (
-    <li className="flex flex-wrap items-center gap-x-1 py-1">
+    <li className="flex flex-wrap items-center gap-x-1">
       <button
         type="button"
         aria-label={p.recurrente ? `${p.nombre}: quitar de recurrentes` : `${p.nombre}: marcar como recurrente`}
         aria-pressed={p.recurrente}
-        className={`grid size-11 shrink-0 place-items-center rounded-full text-2xl active:bg-stone-100 ${p.recurrente ? 'text-amber-700' : 'text-stone-500'}`}
+        className={`grid size-12 shrink-0 place-items-center rounded-full text-2xl active:bg-stone-100 ${p.recurrente ? 'text-amber-700' : 'text-stone-500'}`}
         onClick={() => {
           void guardar('Productos', { ...p, recurrente: !p.recurrente })
           avisar(p.recurrente ? `${p.nombre} ya no entra solo en cada compra` : `${p.nombre} entra solo en cada compra`, () => guardar('Productos', p).then(() => undefined))
@@ -62,7 +62,7 @@ function FilaProducto({ p, cat, ahora, enLista, onAlternar, marcado }: {
       >
         {p.recurrente ? '★' : '☆'}
       </button>
-      <a href={`#/producto/${encodeURIComponent(p.producto_id)}`} className="min-w-[8.5rem] flex-1 rounded-xl px-1 py-1.5 active:bg-stone-100">
+      <a href={`#/producto/${encodeURIComponent(p.producto_id)}`} className="min-w-[8.5rem] flex-1 rounded-xl px-1 py-2 active:bg-stone-100">
         <div className="truncate font-medium">{p.nombre}</div>
         {mejor ? (
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm">
@@ -81,7 +81,7 @@ function FilaProducto({ p, cat, ahora, enLista, onAlternar, marcado }: {
         aria-pressed={enLista}
         aria-label={enLista ? `${p.nombre} está en la compra: quitar` : `Agregar ${p.nombre} a la compra`}
         onClick={onAlternar}
-        className={`min-h-11 shrink-0 rounded-full px-3 text-sm font-semibold ${enLista ? 'text-ok active:bg-green-50' : 'bg-marca text-white active:bg-teal-800'}`}
+        className={`min-h-12 shrink-0 rounded-full text-sm font-semibold ${enLista ? 'px-2 text-ok active:bg-green-50' : 'bg-marca px-4 text-white active:bg-teal-800'}`}
       >
         {enLista ? '✓ En la compra' : '+ Agregar'}
       </button>
@@ -92,7 +92,7 @@ function FilaProducto({ p, cat, ahora, enLista, onAlternar, marcado }: {
 function PrimerUso({ onCrear }: { onCrear: () => void }) {
   const [creando, setCreando] = useState(false)
   return (
-    <Tarjeta className="space-y-3">
+    <Tarjeta className="space-y-4">
       <h2 className="text-lg font-semibold">Empieza aquí</h2>
       <p className="text-stone-700">
         Compara cuánto cuesta tu mercado en <strong>Éxito, Olímpica, D1, Metro y Ara</strong> y te dice dónde comprar cada cosa más barato.
@@ -116,7 +116,7 @@ function PrimerUso({ onCrear }: { onCrear: () => void }) {
       >
         Empezar con una lista típica
       </Boton>
-      <button type="button" className="min-h-11 w-full text-center text-marca underline" onClick={onCrear}>o crea tu primer producto a mano</button>
+      <button type="button" className="min-h-12 w-full text-center text-marca underline" onClick={onCrear}>o crea tu primer producto a mano</button>
     </Tarjeta>
   )
 }
@@ -155,7 +155,7 @@ export function Lista() {
   // La barra de acciones fija tapa el borde de abajo: los avisos y la pastilla de señal suben por encima.
   useEffect(() => {
     if (!seleccionando) return
-    document.documentElement.style.setProperty('--barra-acciones', '4.25rem')
+    document.documentElement.style.setProperty('--barra-acciones', '4.5rem')
     return () => { document.documentElement.style.removeProperty('--barra-acciones') }
   }, [seleccionando])
   const enLista = useLiveQuery(async () => {
@@ -216,8 +216,8 @@ export function Lista() {
         sub={hayProductos ? (seleccionando ? 'Marca los productos que quieres archivar o eliminar' : '★ = entra solo en cada compra') : undefined}
         accion={hayProductos ? (
           <div className="flex shrink-0 items-center">
-            <Boton ref={botonSeleccionar} variante="fantasma" className="text-sm" onClick={() => (seleccionando ? salirSeleccion() : setSeleccion(new Set()))}>{seleccionando ? 'Cancelar' : 'Seleccionar'}</Boton>
-            {!seleccionando && <BotonPegarLista variante="fantasma" className="shrink-0 text-sm" texto="Pegar lista" />}
+            <Boton ref={botonSeleccionar} variante="fantasma" className="px-2! text-sm" onClick={() => (seleccionando ? salirSeleccion() : setSeleccion(new Set()))}>{seleccionando ? 'Cancelar' : 'Seleccionar'}</Boton>
+            {!seleccionando && <BotonPegarLista variante="fantasma" className="shrink-0 px-2! text-sm" texto="Pegar lista" />}
           </div>
         ) : undefined}
       >
@@ -228,30 +228,30 @@ export function Lista() {
       ) : (
         <>
           {!hayPrecios && (
-            <Tarjeta className="mb-3 space-y-2">
+            <Tarjeta className="mb-4 space-y-2">
               <h2 className="font-semibold">Siguiente paso: los precios</h2>
               <p className="text-sm text-stone-700">Ya tienes tu lista. Cuando estés en la tienda, anota lo que cuesta cada cosa: así la app te dice dónde comprar más barato.</p>
               <BotonModoTienda className="w-full" variante="primario" />
             </Tarjeta>
           )}
-          <Novedades className="mb-3" />
-          <AvisoSinVincular className="mb-3" />
+          <Novedades className="mb-4" />
+          <AvisoSinVincular className="mb-4" />
           <input
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Buscar producto…"
             aria-label="Buscar producto"
-            className="mb-2 min-h-11 w-full rounded-xl border border-stone-400 bg-white px-3 py-2.5 outline-none focus:border-marca focus:ring-2 focus:ring-marca/30"
+            className="mb-2 min-h-12 w-full rounded-xl border border-stone-400 bg-white px-4 py-2 outline-none focus:border-marca focus:ring-2 focus:ring-marca/30"
           />
-          <div className="mb-3 flex gap-2" role="group" aria-label="Filtrar">
+          <div className="mb-4 flex gap-2" role="group" aria-label="Filtrar">
             {(['todos', 'compra'] as const).map((f) => (
               <button
                 key={f}
                 type="button"
                 aria-pressed={filtro === f}
                 onClick={() => setFiltro(f)}
-                className={`min-h-11 rounded-full border px-4 text-sm ${filtro === f ? 'border-marca bg-marca-suave font-semibold text-teal-900' : 'border-stone-300 bg-white text-stone-700'}`}
+                className={`min-h-12 rounded-full border px-4 text-sm ${filtro === f ? 'border-marca bg-marca-suave font-semibold text-teal-900' : 'border-stone-300 bg-white text-stone-700'}`}
               >
                 {f === 'todos' ? 'Todos' : `En esta compra (${enLista.size})`}
               </button>
@@ -265,19 +265,19 @@ export function Lista() {
               <Boton variante="fantasma" className="text-sm" onClick={() => marcar(idsVisibles, !todosMarcados)}>{todosMarcados ? 'Quitar marcas' : 'Marcar todos'}</Boton>
             </div>
           )}
-          <div className="space-y-3">
+          <div className="space-y-4">
             {grupos.map((g) => {
               const enGrupo = g.productos.map((p) => p.producto_id)
               const grupoMarcado = seleccionando && enGrupo.every((id) => seleccion?.has(id))
               return (
-                <Tarjeta key={g.id || 'sin'} className="px-2">
+                <Tarjeta key={g.id || 'sin'} className="px-2 py-2">
                   {(g.id || grupos.length > 1 || seleccionando) && (
                     <div className="flex items-center justify-between gap-2">
-                      <h2 className="px-1 text-sm font-semibold tracking-wide text-stone-600 uppercase">{g.nombre}</h2>
+                      <h2 className="px-2 py-1 text-lg font-semibold text-stone-800">{g.nombre}</h2>
                       {seleccionando && (
                         <button
                           type="button"
-                          className="min-h-11 px-2 text-sm font-medium text-marca"
+                          className="min-h-12 px-2 text-sm font-medium text-marca"
                           aria-label={`${grupoMarcado ? 'Quitar las marcas de' : 'Marcar todos los de'} ${g.nombre}`}
                           onClick={() => marcar(enGrupo, !grupoMarcado)}
                         >
@@ -304,7 +304,8 @@ export function Lista() {
             })}
           </div>
           {!seleccionando && (
-            <div className="pt-4 text-center">
+            // Aire de más abajo: el botón «+» flota y taparía este texto.
+            <div className="pt-4 pb-12 text-center">
               <Boton variante="fantasma" className="text-sm text-stone-600" onClick={() => setReiniciando(true)}>¿Quieres armar tu lista desde cero? Empezar de cero…</Boton>
             </div>
           )}
@@ -317,8 +318,8 @@ export function Lista() {
           type="button"
           onClick={() => setCreando(true)}
           aria-label="Nuevo producto"
-          className="fixed right-4 z-20 grid size-14 place-items-center rounded-full bg-marca text-3xl text-white shadow-lg active:bg-teal-800"
-          style={{ bottom: 'calc(env(safe-area-inset-bottom) + 5rem)' }}
+          className="fixed right-4 z-20 grid size-14 place-items-center rounded-full bg-marca text-2xl text-white shadow-lg active:bg-teal-800"
+          style={{ bottom: 'calc(var(--nav) + 0.5rem)' }}
         >
           +
         </button>
@@ -327,10 +328,10 @@ export function Lista() {
         <div
           role="region"
           aria-label="Acciones sobre los productos marcados"
-          className="fixed inset-x-0 z-30 border-t border-stone-200 bg-white/95 px-3 py-2 backdrop-blur"
-          style={{ bottom: 'calc(env(safe-area-inset-bottom) + 3.5rem)' }}
+          className="fixed inset-x-0 z-30 px-2 pb-2"
+          style={{ bottom: 'calc(var(--nav) - 0.5rem)' }}
         >
-          <div className="mx-auto grid max-w-lg grid-cols-2 gap-2">
+          <div className="vidrio mx-auto grid max-w-lg grid-cols-2 gap-2 rounded-3xl p-2">
             <Boton variante="secundario" disabled={marcados.length === 0} onClick={() => void archivarMarcados()}>Archivar{marcados.length > 0 ? ` (${marcados.length})` : ''}</Boton>
             <Boton variante="peligro" disabled={marcados.length === 0} onClick={() => setEliminando(true)}>Eliminar{marcados.length > 0 ? ` (${marcados.length})` : ''}…</Boton>
           </div>

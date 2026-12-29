@@ -7,7 +7,7 @@ import { CuentaCambiada, db, exigirCuenta, generacionActual } from '../datos/db.
 import { observacion, registrarObservaciones, guardar } from '../datos/escritura.ts'
 import { llamarVtex } from '../datos/apiVtex.ts'
 import { presentacionesPorActualizar } from '../datos/actualizarPrecios.ts'
-import { Boton } from './ui.tsx'
+import { Boton, BotonMosaico, Icono } from './ui.tsx'
 
 interface ResultadoPrecio {
   presentacion_id: string
@@ -26,7 +26,12 @@ interface ResultadoPrecio {
 const LOTE = 8
 
 /** Actualiza solo las presentaciones de esta cuenta; cada tanda se autoriza con la sesión Supabase. */
-export function ActualizarPrecios() {
+export function ActualizarPrecios({ mosaico = false, sobreOscuro = false }: {
+  /** Como cuadro con ícono; lo que va pasando se lee en una línea debajo de la fila. */
+  mosaico?: boolean
+  /** El aviso va en claro (Plan sin compra armada). */
+  sobreOscuro?: boolean
+} = {}) {
   const catalogo = useCatalogo()
   const [ocupado, setOcupado] = useState(false)
   const [mensaje, setMensaje] = useState('')
@@ -112,12 +117,26 @@ export function ActualizarPrecios() {
     }
   }
 
+  if (mosaico) {
+    return (
+      <>
+        <BotonMosaico
+          icono={<Icono><path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5" /></Icono>}
+          onClick={() => void iniciar()}
+          disabled={ocupado || !catalogo}
+        >
+          {ocupado ? 'Buscando…' : 'Traer precios'}
+        </BotonMosaico>
+        {mensaje && <p className="order-last col-span-full text-center text-sm text-stone-700" role="status">{mensaje}</p>}
+      </>
+    )
+  }
   return (
     <div className="space-y-1">
       <Boton variante="secundario" className="w-full" onClick={() => void iniciar()} disabled={ocupado || !catalogo}>
         {ocupado ? mensaje || 'Actualizando precios online…' : '↻ Traer precios de Éxito, Olímpica y D1'}
       </Boton>
-      {!ocupado && mensaje && <p className="text-center text-sm text-stone-700" role="status">{mensaje}</p>}
+      {!ocupado && mensaje && <p className={`text-center text-sm ${sobreOscuro ? '' : 'text-stone-700'}`} role="status">{mensaje}</p>}
     </div>
   )
 }

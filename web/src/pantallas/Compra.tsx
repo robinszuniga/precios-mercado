@@ -53,12 +53,12 @@ function Agregar({ cat, tiendasHoy, onElegido, onAlgoMas }: { cat: Catalogo; tie
   const xs = cat.productos.filter((p) => p.activo && (!nq || normalizar(p.nombre).includes(nq))).slice(0, 30)
   return (
     <div className="space-y-2">
-      <input autoFocus type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar en tus productos…" aria-label="Buscar en tus productos" className="min-h-11 w-full rounded-xl border border-stone-400 bg-white px-3 py-2.5" />
+      <input autoFocus type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar en tus productos…" aria-label="Buscar en tus productos" className="min-h-12 w-full rounded-xl border border-stone-400 bg-white px-4 py-2" />
       {/* Con el teclado abierto caben pocas filas: mejor pocas y buscar que una lista larga tapada. */}
       <ul className="max-h-[35dvh] divide-y divide-stone-100 overflow-y-auto">
         {xs.map((p) => (
           <li key={p.producto_id}>
-            <button type="button" className="min-h-11 w-full py-2 text-left active:bg-stone-100" onClick={async () => onElegido(await agregarALaCompra(p, tiendasHoy))}>{p.nombre}</button>
+            <button type="button" className="min-h-12 w-full py-2 text-left active:bg-stone-100" onClick={async () => onElegido(await agregarALaCompra(p, tiendasHoy))}>{p.nombre}</button>
           </li>
         ))}
       </ul>
@@ -99,7 +99,7 @@ export function Compra() {
   const hayBarra = datos?.compra?.estado === 'en_curso' // en "Empezar compra" no hay barra de acciones
   useEffect(() => {
     if (!hayBarra) return
-    document.documentElement.style.setProperty('--barra-acciones', '4.25rem')
+    document.documentElement.style.setProperty('--barra-acciones', '4.5rem')
     return () => { document.documentElement.style.removeProperty('--barra-acciones') }
   }, [hayBarra])
   useEffect(() => {
@@ -188,7 +188,7 @@ export function Compra() {
   const libreDialogo = dialogo && typeof dialogo === 'object' && 'libre' in dialogo ? dialogo : null
 
   return (
-    <section className="space-y-3 pb-[calc(5rem+var(--pastilla,0rem))]">
+    <section className="space-y-4 pb-[calc(5rem+var(--pastilla,0rem))]">
       <Titulo sub={`${enCarrito.length} de ${total} en el carrito`}>Tu compra de hoy</Titulo>
       <div ref={barraRef}>
         <BarraPresupuesto estado={estado} onEditar={() => setDialogo('presupuesto')} compacta />
@@ -203,13 +203,13 @@ export function Compra() {
         <div>
           <p className="mb-1 text-sm text-stone-700">¿En qué tienda estás?</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" aria-pressed={!estaAqui} onClick={() => void guardarMeta('estoyEn', '')} className={`min-h-11 rounded-full border px-3 py-2 text-sm ${!estaAqui ? 'border-marca bg-marca-suave font-medium text-teal-900' : 'border-stone-300 bg-white text-stone-600'}`}>Todas</button>
+            <button type="button" aria-pressed={!estaAqui} onClick={() => void guardarMeta('estoyEn', '')} className={`min-h-12 rounded-full border px-4 py-2 text-sm ${!estaAqui ? 'border-marca bg-marca-suave font-medium text-teal-900' : 'border-stone-300 bg-white text-stone-600'}`}>Todas</button>
             {estoyEn.map((t) => <ChipTienda key={t} tienda={t} activo={estaAqui === t} onClick={() => void guardarMeta('estoyEn', estaAqui === t ? '' : t)} />)}
           </div>
         </div>
       )}
       <details className="text-sm">
-        <summary className="min-h-11 cursor-pointer py-2 text-marca">Cambiar tiendas de hoy</summary>
+        <summary className="min-h-12 cursor-pointer py-2 text-marca">Cambiar tiendas de hoy</summary>
         <div className="flex flex-wrap gap-2 pb-2">{TIENDAS.map((t) => <ChipTienda key={t} tienda={t} activo={tiendasHoy.includes(t)} onClick={() => alternar(t)} />)}</div>
       </details>
 
@@ -230,13 +230,13 @@ export function Compra() {
                 const marcado = d.estado === 'en_carrito'
                 return (
                   <li key={d.detalle_id}>
-                    {mostrarPasillo && pasillo && <p className="px-1 pt-2 text-xs font-semibold tracking-wide text-stone-600 uppercase">{pasillo}</p>}
+                    {mostrarPasillo && pasillo && <p className="px-1 pt-2 text-xs font-semibold text-stone-700">{pasillo}</p>}
                     <div className={`flex items-center gap-1 border-b border-stone-100 ${marcado ? 'bg-green-50' : ''}`}>
                       <button
                         type="button"
                         aria-label={marcado ? `Desmarcar ${nombre(d)}` : `Marcar ${nombre(d)} como comprado`}
                         aria-pressed={marcado}
-                        className="grid size-11 shrink-0 place-items-center rounded-full active:bg-stone-100"
+                        className="grid size-12 shrink-0 place-items-center rounded-full active:bg-stone-100"
                         onClick={() => void (marcado ? desmarcar(d) : marcarRapido(d))}
                       >
                         {marcado
@@ -265,7 +265,7 @@ export function Compra() {
         if (plegado) {
           return (
             <details key={t || 'sin'} className="rounded-2xl bg-white ring-1 ring-stone-200">
-              <summary className="flex min-h-11 cursor-pointer items-center justify-between px-3 text-sm font-semibold">
+              <summary className="flex min-h-12 cursor-pointer items-center justify-between px-4 text-sm font-semibold">
                 <span>{titulo}</span>
                 <span className="font-normal text-stone-600">{porTienda.get(t)!.length} pendientes ▸</span>
               </summary>
@@ -287,7 +287,7 @@ export function Compra() {
           <ul>
             {enCarritoVisible.map((d) => (
               <li key={d.detalle_id} className="border-b border-stone-100 last:border-0">
-                <button type="button" className="flex min-h-14 w-full items-center gap-3 px-1 py-2 text-left active:bg-stone-100" onClick={() => setDialogo(d.producto_id ? { detalle: d } : { libre: d })}>
+                <button type="button" className="flex min-h-14 w-full items-center gap-4 px-1 py-2 text-left active:bg-stone-100" onClick={() => setDialogo(d.producto_id ? { detalle: d } : { libre: d })}>
                   <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-ok text-sm text-white">✓</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-stone-700 line-through">{nombre(d)}</span>
@@ -310,7 +310,7 @@ export function Compra() {
           <ul className="text-sm">
             {noEncontrados.map((d) => (
               <li key={d.detalle_id}>
-                <button type="button" className="min-h-11 py-1 text-left text-marca underline" onClick={() => void guardar('Compras_detalle', { ...d, estado: 'pendiente' })}>{nombre(d)} · volver a buscar</button>
+                <button type="button" className="min-h-12 py-1 text-left text-marca underline" onClick={() => void guardar('Compras_detalle', { ...d, estado: 'pendiente' })}>{nombre(d)} · volver a buscar</button>
               </li>
             ))}
           </ul>
@@ -319,19 +319,19 @@ export function Compra() {
 
       {enCarrito.length === 0 && <p className="text-center text-xs text-stone-600">Marca al menos un producto para poder cerrar la compra.</p>}
       <div className="pt-4 text-center">
-        <button type="button" className="min-h-11 px-3 text-sm text-stone-600 underline" onClick={() => setDialogo('descartar')}>Descartar esta compra…</button>
+        <button type="button" className="min-h-12 px-4 text-sm text-stone-600 underline" onClick={() => setDialogo('descartar')}>Descartar esta compra…</button>
       </div>
 
       {/* Siempre a la vista, encima de la barra de navegación: agregar, anotar precios o terminar sin recorrer la lista. */}
       <div
-        className="fixed inset-x-0 z-30 border-t border-stone-200 bg-white/95 px-3 py-2 backdrop-blur"
-        style={{ bottom: 'calc(env(safe-area-inset-bottom) + 3.5rem)' }}
+        className="fixed inset-x-0 z-30 px-2 pb-2"
+        style={{ bottom: 'calc(var(--nav) - 0.5rem)' }}
       >
-        <div className="mx-auto flex max-w-lg items-center gap-2">
+        <div className="vidrio mx-auto flex max-w-lg items-center gap-2 rounded-3xl p-2">
           <BotonModoTienda compacto />
           {/* Con letra grande del sistema los textos no se parten ni se salen de la pantalla: se achican un poco. */}
-          <Boton variante="secundario" className="min-w-0 flex-1 px-2 text-[0.9375rem] whitespace-nowrap" onClick={() => setDialogo('agregar')}>+ Agregar</Boton>
-          <Boton className="min-w-0 flex-[1.4] px-2 text-[0.9375rem] whitespace-nowrap" onClick={() => setDialogo('cerrar')} disabled={enCarrito.length === 0}>
+          <Boton variante="secundario" className="min-w-0 flex-1 px-2 text-base whitespace-nowrap" onClick={() => setDialogo('agregar')}>+ Agregar</Boton>
+          <Boton className="min-w-0 flex-[1.4] px-2 text-base whitespace-nowrap" onClick={() => setDialogo('cerrar')} disabled={enCarrito.length === 0}>
             Terminar{enCarrito.length > 0 ? ` (${enCarrito.length})` : ''}
           </Boton>
         </div>
@@ -352,7 +352,7 @@ export function Compra() {
         <EditarPresupuesto valor={compra.presupuesto} onGuardar={async (v) => { await guardar('Compras', { ...compra, presupuesto: v }); cerrar() }} />
       </Hoja>
       <Hoja abierta={dialogo === 'cerrar'} titulo="¿Terminaste?" onCerrar={cerrar}>
-        <div className="space-y-3">
+        <div className="space-y-4">
           <p>Llevas <strong>{pesos(estado.gastado)}</strong> en {enCarrito.length} productos.{pendientes.length > 0 && ` Quedan ${pendientes.length} sin comprar: no se cuentan.`}</p>
           <p className="text-sm text-stone-700">Los precios que confirmaste quedan como precios de tienda y mandan en las próximas comparaciones.</p>
           <Boton
@@ -374,7 +374,7 @@ export function Compra() {
         </div>
       </Hoja>
       <Hoja abierta={dialogo === 'descartar'} titulo="¿Descartar esta compra?" onCerrar={cerrar}>
-        <div className="space-y-3">
+        <div className="space-y-4">
           <p>Se pierden los {enCarrito.length} productos del carrito y lo que anotaste en esta compra. No cuenta para el historial.</p>
           <Boton
             variante="peligro"

@@ -5,7 +5,7 @@
   --color-tinta: #1c1917;
   --color-marca: #0f766e;
   --color-marca-suave: #ccfbf1;
-  --color-ok: #15803d;
+  --color-ok: #166534;
   --color-alerta: #a16207;
   --color-peligro: #b91c1c;
   /* Tiendas: siempre con monograma (letra), así no dependen solo del color. */
@@ -14,9 +14,18 @@
   --color-d1: #7f1d1d;
   --color-metro: #1d4ed8;
   --color-ara: #c2410c;
-  /* Lo más chico de la app: 13 px en vez de 12 (se lee mejor con sol y en la góndola). */
-  --text-xs: 0.8125rem;
-  --text-xs--line-height: 1.15rem;
+  /*
+    Cinco tamaños, cada uno con su uso: nota 14 (xs y sm), texto 16 (base), subtítulo 18 (lg), título 24 (xl y 2xl) y precio 40 (3xl).
+    Lo más chico son 14 px: se lee mejor con sol y frente al estante.
+  */
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.25rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 2rem;
+  --text-3xl: 2.5rem;
+  --text-3xl--line-height: 3rem;
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --animate-subir: subir 0.18s ease-out;
   --animate-aparecer: aparecer 0.15s ease-out;
@@ -39,11 +48,17 @@
 @layer base {
   :root {
     color-scheme: light;
+    /* Lo que ocupa la barra de abajo, que flota: su alto (4rem), el aire de encima y el margen o la zona segura del celular. */
+    --nav: calc(max(0.5rem, env(safe-area-inset-bottom)) + 4.5rem);
+  }
+
+  /* Solo en html: con fondo también en body, la luz ambiental (z-index negativo) quedaría tapada. */
+  html {
+    background: var(--color-fondo);
   }
 
   html,
   body {
-    background: var(--color-fondo);
     color: var(--color-tinta);
     -webkit-tap-highlight-color: transparent;
     font-variant-numeric: tabular-nums;
@@ -78,7 +93,59 @@
 
 @utility pb-seguro {
   /* --pastilla: el alto que reserva el aviso «N por enviar» mientras está a la vista (ver EstadoConexion). */
-  padding-bottom: calc(env(safe-area-inset-bottom) + 5rem + var(--pastilla, 0rem));
+  padding-bottom: calc(var(--nav) + 1.5rem + var(--pastilla, 0rem));
+}
+
+/* Una pantalla sin nada que leer ocupa todo, por encima de los márgenes de <main> (deshace pb-seguro). */
+@utility a-sangre {
+  margin: -1rem -1rem calc(-1 * (var(--nav) + 1.5rem + var(--pastilla, 0rem)));
+  min-height: 100dvh;
+}
+
+/* Encabezado de un <details> con su flecha a la derecha, que gira al abrirlo. */
+@utility plegable {
+  display: flex;
+  min-height: 3rem;
+  cursor: pointer;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &::after {
+    content: "";
+    flex: none;
+    width: 0.625rem;
+    height: 0.625rem;
+    margin-right: 0.5rem;
+    border: solid var(--color-marca);
+    border-width: 0 2px 2px 0;
+    transform: rotate(-45deg);
+  }
+
+  [open] > &::after {
+    transform: rotate(45deg);
+  }
+}
+
+/* Vidrio: solo en barras. Nunca en las tarjetas con precios. */
+@utility vidrio {
+  background: rgb(255 255 255 / 0.82);
+  backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgb(28 25 23 / 0.08), 0 8px 24px rgb(28 25 23 / 0.16);
+
+  @supports not (backdrop-filter: blur(1px)) {
+    background: #fff;
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    background: #fff;
+    backdrop-filter: none;
+  }
 }
 
 @utility abajo-seguro {

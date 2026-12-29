@@ -50,7 +50,7 @@ class LimiteMapa extends Component<{ children: ReactNode }, { fallo: boolean }> 
   }
 }
 
-const BOTON_ENLACE = 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl px-4 py-2.5 font-medium'
+const BOTON_ENLACE = 'inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl px-4 py-2 font-medium'
 
 function Enlace({ href, children, secundario = false, etiqueta }: { href: string; children: ReactNode; secundario?: boolean; etiqueta?: string }) {
   return (
@@ -185,7 +185,7 @@ export function Mapa() {
   }
 
   return (
-    <section className="space-y-3">
+    <section className="space-y-4">
       <Titulo sub="Dónde queda cada tienda y cuánto cuesta tu lista en cada una.">Mapa de tiendas</Titulo>
 
       <div ref={zonaMapa} className="scroll-mt-4 space-y-2">
@@ -207,12 +207,12 @@ export function Mapa() {
       {/* Una sola zona de avisos, siempre presente: así los lectores de pantalla anuncian lo que aparece en ella. */}
       <div role="status" className={mensaje || modoToque ? 'space-y-2' : 'sr-only'}>
         {modoToque && (
-          <div className="flex items-center justify-between gap-2 rounded-xl bg-teal-50 px-3 py-2 text-sm text-teal-900">
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-teal-50 px-4 py-2 text-sm text-teal-900">
             <span>Toca en el mapa el lugar donde está la tienda. Acércalo antes para marcarlo mejor.</span>
             <Boton variante="fantasma" onClick={() => setModoToque(false)}>Cancelar</Boton>
           </div>
         )}
-        {mensaje && <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">{mensaje}</p>}
+        {mensaje && <p className="rounded-xl bg-amber-50 px-4 py-2 text-sm text-amber-900">{mensaje}</p>}
       </div>
 
       {elegida && (
@@ -306,7 +306,7 @@ export function Mapa() {
               const destino = cercana?.sede ?? propias[0]
               return (
                 <li key={f.tienda}>
-                  <Tarjeta className="space-y-1.5">
+                  <Tarjeta className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <NombreTienda tienda={f.tienda} className="font-semibold" />
                       {f.tienda === masBarata && <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">Más barata con todo</span>}
@@ -344,8 +344,8 @@ export function Mapa() {
       )}
 
       {sedes.length > 0 ? (
-        <details className="rounded-2xl bg-white p-3 text-sm ring-1 ring-stone-200">
-          <summary className="min-h-11 cursor-pointer py-2 font-semibold">Mis sedes ({sedes.length})</summary>
+        <details className="rounded-2xl bg-white p-4 text-sm ring-1 ring-stone-200">
+          <summary className="min-h-12 cursor-pointer py-2 font-semibold">Mis sedes ({sedes.length})</summary>
           <ul className="divide-y divide-stone-100">
             {sedes.map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-2 py-1">
@@ -407,7 +407,7 @@ function GuardarSede({ punto, onCerrar, onGuardada, onLleno }: { punto: Ubicacio
   return (
     // protegida: un toque afuera no debe cerrarla y perder el punto y lo escrito.
     <Hoja abierta={!!punto} titulo="¿Qué tienda es?" protegida onCerrar={() => { limpiar(); onCerrar() }}>
-      <form className="space-y-3" onSubmit={(e) => void guardar(e)}>
+      <form className="space-y-4" onSubmit={(e) => void guardar(e)}>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Tienda">
           {TIENDAS.map((t) => (
             <button
@@ -415,14 +415,14 @@ function GuardarSede({ punto, onCerrar, onGuardada, onLleno }: { punto: Ubicacio
               type="button"
               aria-pressed={tienda === t}
               onClick={() => setTienda(t)}
-              className={`min-h-11 rounded-full border px-3 py-2 text-sm ${tienda === t ? 'border-marca bg-marca-suave font-medium text-teal-900' : 'border-stone-300 bg-white text-stone-600'}`}
+              className={`min-h-12 rounded-full border px-4 py-2 text-sm ${tienda === t ? 'border-marca bg-marca-suave font-medium text-teal-900' : 'border-stone-300 bg-white text-stone-600'}`}
             >
               {INFO_TIENDAS[t].nombre}
             </button>
           ))}
         </div>
         <Campo etiqueta="Nombre o barrio (opcional)" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={60} placeholder="Por ejemplo: Calle 15" />
-        {impreciso && <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">La ubicación es poco precisa (±{Math.round(punto!.precision!)} m). Si la tienda queda lejos de aquí, mejor cancela y márcala en el mapa.</p>}
+        {impreciso && <p className="rounded-xl bg-amber-50 px-4 py-2 text-sm text-amber-900">La ubicación es poco precisa (±{Math.round(punto!.precision!)} m). Si la tienda queda lejos de aquí, mejor cancela y márcala en el mapa.</p>}
         <p className="text-xs text-stone-600">Se guarda este punto en tu cuenta, en todos tus dispositivos. Si no estás en la tienda, cancela y márcala en el mapa.</p>
         <Boton type="submit" className="w-full" disabled={!tienda || guardando}>{guardando ? 'Guardando…' : 'Guardar sede'}</Boton>
         <Boton variante="secundario" className="w-full" onClick={() => { limpiar(); onCerrar() }}>Cancelar</Boton>

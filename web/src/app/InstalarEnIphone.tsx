@@ -16,7 +16,7 @@ export function InstalarEnIphone() {
       <p className="flex-1 py-1">
         <strong>Instálala primero:</strong> Compartir → <strong>“Añadir a pantalla de inicio”</strong>. Lo que guardes en Safari no pasa a la app.
       </p>
-      <button type="button" aria-label="Cerrar aviso" className="grid size-11 shrink-0 place-items-center text-lg" onClick={() => void guardarMeta('avisoInstalarCerrado', true)}>×</button>
+      <button type="button" aria-label="Cerrar aviso" className="grid size-12 shrink-0 place-items-center text-lg" onClick={() => void guardarMeta('avisoInstalarCerrado', true)}>×</button>
     </div>
   )
 }

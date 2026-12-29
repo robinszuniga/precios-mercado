@@ -6,7 +6,7 @@ import { INFO_TIENDAS, TIENDAS, type Tienda } from '@shared/tiendas.ts'
 import { etiquetaVisible, formatoContenido } from '@shared/unidades.ts'
 import { FormProducto } from '../componentes/FormProducto.tsx'
 import { RegistrarPrecio } from '../componentes/RegistrarPrecio.tsx'
-import { Boton, Cargando, ChipTienda, Hoja, pesos } from '../componentes/ui.tsx'
+import { Boton, BotonMosaico, Cargando, ChipTienda, Hoja, Icono, pesos } from '../componentes/ui.tsx'
 import { comparadorPasillo, opcionesDe, useCatalogo } from '../datos/consultas.ts'
 import { db } from '../datos/db.ts'
 import { compraAbierta } from '../datos/escritura.ts'
@@ -70,7 +70,7 @@ export function ModoTienda({ onListo }: { onListo: () => void }) {
   if (fase.tipo === 'buscando') {
     const ean = fase.ean
     return (
-      <div className="space-y-3 py-4" role="status">
+      <div className="space-y-4 py-4" role="status">
         <p className="text-stone-700">Buscando el código {codigoVisible(ean)}…</p>
         <Cargando />
         <Boton variante="secundario" className="w-full" onClick={() => { lectura.current++; setFase({ tipo: 'elegir', ean, sugerencia: null }) }}>
@@ -83,7 +83,7 @@ export function ModoTienda({ onListo }: { onListo: () => void }) {
   if (fase.tipo === 'precio') {
     const volver = () => { setAnotados((n) => n + 1); setFase(fase.escaneado ? { tipo: 'escanear' } : { tipo: 'lista' }) }
     return (
-      <div className="space-y-3">
+      <div className="space-y-4">
         <p className="text-lg font-semibold">{fase.producto.nombre}</p>
         <RegistrarPrecio
           producto={fase.producto}
@@ -102,7 +102,7 @@ export function ModoTienda({ onListo }: { onListo: () => void }) {
   if (fase.tipo === 'crear') {
     const medida = fase.sugerencia?.candidatos.find((x) => x.contenido)?.contenido?.unidad
     return (
-      <div className="space-y-3">
+      <div className="space-y-4">
         <FormProducto
           nombreInicial={fase.sugerencia ? quitarTamano(fase.sugerencia.nombre) : ''}
           unidadInicial={medida}
@@ -120,16 +120,16 @@ export function ModoTienda({ onListo }: { onListo: () => void }) {
     const nq = normalizar(q)
     const opciones = ordenarPorParecido(activos, s?.nombre ?? '', s?.marca ?? '').filter((p) => !nq || normalizar(p.nombre).includes(nq))
     return (
-      <div className="space-y-3">
+      <div className="space-y-4">
         {s ? (
-          <p className="rounded-xl bg-stone-100 p-3 text-sm">
+          <p className="rounded-xl bg-stone-100 p-4 text-sm">
             Es <strong>{s.nombre}</strong>{c ? ` (${formatoContenido(c.valor, c.unidad)})` : ''}. ¿Cuál de tus productos es?
           </p>
         ) : (
-          <p className="rounded-xl bg-stone-100 p-3 text-sm">No conozco el código {codigoVisible(fase.ean)}. ¿Cuál de tus productos es? Lo recordaré la próxima vez.</p>
+          <p className="rounded-xl bg-stone-100 p-4 text-sm">No conozco el código {codigoVisible(fase.ean)}. ¿Cuál de tus productos es? Lo recordaré la próxima vez.</p>
         )}
         <input
-          className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5"
+          className="w-full rounded-xl border border-stone-300 bg-white px-4 py-2"
           placeholder="Buscar en tus productos…"
           aria-label="Buscar en tus productos"
           value={q}
@@ -162,7 +162,7 @@ export function ModoTienda({ onListo }: { onListo: () => void }) {
   const faltan = filas.filter((f) => !f.op).length
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div>
         <p className="mb-1 text-sm text-stone-700">¿En qué tienda estás?</p>
         <div className="flex flex-wrap gap-2">
@@ -175,7 +175,7 @@ export function ModoTienda({ onListo }: { onListo: () => void }) {
         {anotados > 0 && ` Anotaste ${anotados}.`} Toca uno para anotar su precio.
       </p>
       <input
-        className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5"
+        className="w-full rounded-xl border border-stone-300 bg-white px-4 py-2"
         placeholder="Buscar…"
         aria-label="Buscar producto"
         value={q}
@@ -201,16 +201,18 @@ export function ModoTienda({ onListo }: { onListo: () => void }) {
 }
 
 /** Botón que abre el modo tienda. */
-export function BotonModoTienda({ className = '', variante = 'secundario', compacto = false }: { className?: string; variante?: 'primario' | 'secundario' | 'fantasma'; compacto?: boolean }) {
+export function BotonModoTienda({ className = '', variante = 'secundario', compacto = false, mosaico = false }: { className?: string; variante?: 'primario' | 'secundario' | 'fantasma'; compacto?: boolean; mosaico?: boolean }) {
   const [abierto, setAbierto] = useState(false)
   return (
     <>
-      {compacto ? (
-        <Boton variante={variante} className={`min-w-11 shrink-0 px-2.5 text-lg ${className}`} aria-label="Anotar precios en la tienda" title="Anotar precios en la tienda" onClick={() => setAbierto(true)}>📷</Boton>
+      {mosaico ? (
+        <BotonMosaico icono={<Icono><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></Icono>} onClick={() => setAbierto(true)}>Anotar en la tienda</BotonMosaico>
+      ) : compacto ? (
+        <Boton variante={variante} className={`min-w-12 shrink-0 px-2 text-lg ${className}`} aria-label="Anotar precios en la tienda" title="Anotar precios en la tienda" onClick={() => setAbierto(true)}>📷</Boton>
       ) : (
         <Boton variante={variante} className={className} onClick={() => setAbierto(true)}>📷 Anotar precios en la tienda</Boton>
       )}
-      <Hoja abierta={abierto} titulo="Precios en la tienda" onCerrar={() => setAbierto(false)} protegida>
+      <Hoja abierta={abierto} titulo="Precios en la tienda" onCerrar={() => setAbierto(false)} protegida solida>
         {abierto && <ModoTienda onListo={() => setAbierto(false)} />}
       </Hoja>
     </>

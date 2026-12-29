@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import { createContext, Fragment, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { db, invalidarCuenta, usarBaseLocal } from '../datos/db.ts'
 import { arrancarSincronizacion, esperarSincronizacion } from '../datos/sync.ts'
@@ -12,6 +12,10 @@ import { supabase, supabaseConfigurado } from '../datos/supabase.ts'
 let cuentaActual: string | null | undefined
 let limpiezaSync: (() => void) | undefined
 let colaCambio: Promise<void> = Promise.resolve()
+
+/** La cuenta abierta y cómo salir de ella: lo muestra Ajustes. */
+const Cuenta = createContext<{ correo: string; salir: () => void } | null>(null)
+export const useCuenta = () => useContext(Cuenta)
 
 export function Acceso({ children }: { children: ReactNode }) {
   const [sesion, setSesion] = useState<Session | null>(null)
@@ -105,27 +109,24 @@ export function Acceso({ children }: { children: ReactNode }) {
         <button type="button" onClick={() => void entrar()} disabled={ocupado} className="mt-6 min-h-12 w-full rounded-xl bg-marca px-4 font-semibold text-white disabled:opacity-60">
           {ocupado ? 'Abriendo Google…' : 'Continuar con Google'}
         </button>
-        {error && <p role="alert" className="mt-3 text-sm text-peligro">No se pudo iniciar sesión: {error}</p>}
+        {error && <p role="alert" className="mt-4 text-sm text-peligro">No se pudo iniciar sesión: {error}</p>}
         <p className="mt-4 text-xs text-stone-500">Cada cuenta solo puede consultar y cambiar sus propios datos.</p>
       </PantallaAcceso>
     )
   }
   return (
-    <>
-      <div className="mx-auto flex max-w-lg items-center justify-between gap-3 px-4 pt-2 text-xs text-stone-600">
-        <span className="min-w-0 truncate">Cuenta: {sesion.user.email ?? 'Google'}</span>
-        <button type="button" onClick={() => void salir()} disabled={ocupado} className="min-h-11 shrink-0 px-2 font-medium text-marca underline">Cerrar sesión</button>
-      </div>
-      {error && <p role="alert" className="mx-auto max-w-lg px-4 text-sm text-peligro">No se pudo cerrar sesión: {error}</p>}
+    <Cuenta value={{ correo: sesion.user.email ?? 'Google', salir: () => void salir() }}>
+      {/* Arriba de todo: al fallar, la app se monta de nuevo desde el principio y dentro de Ajustes no se vería. */}
+      {error && <p role="alert" className="mx-auto max-w-lg px-4 pt-2 text-sm font-medium text-peligro">No se pudo cerrar sesión: {error}</p>}
       {/* Con la cuenta como llave, al cambiar de cuenta la app se monta de cero: no quedan formularios ni selecciones de la anterior. */}
       <Fragment key={sesion.user.id}>{children}</Fragment>
-    </>
+    </Cuenta>
   )
 }
 
 function PantallaAcceso({ titulo, detalle, children }: { titulo: string; detalle: string; children?: ReactNode }) {
   return (
-    <main className="grid min-h-dvh place-items-center bg-stone-50 px-5 py-10 text-stone-900">
+    <main className="grid min-h-dvh place-items-center bg-stone-50 px-6 py-10 text-stone-900">
       <section className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-sm ring-1 ring-stone-200">
         <div className="mb-4 grid size-12 place-items-center rounded-full bg-marca-suave text-marca" aria-hidden="true">🛒</div>
         <h1 className="text-xl font-semibold">{titulo}</h1>

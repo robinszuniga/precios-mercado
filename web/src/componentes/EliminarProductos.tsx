@@ -33,7 +33,7 @@ export function EliminarProductos({ productos, abierta, onCerrar, onHecho }: {
 
   return (
     <Hoja abierta={abierta && n > 0} titulo={n === 1 ? 'Eliminar para siempre' : `Eliminar ${n} productos para siempre`} onCerrar={onCerrar}>
-      <div className="space-y-3">
+      <div className="space-y-4">
         <p>
           {n === 1 ? <>Vas a eliminar <strong>{nombres[0]}</strong>.</> : <>Vas a eliminar: <strong>{nombres.join(', ')}</strong>{n > MAX_NOMBRES ? ` y ${n - MAX_NOMBRES} más` : ''}.</>}
         </p>

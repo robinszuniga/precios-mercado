@@ -40,7 +40,7 @@ function FilaLista({ f, onCambio, onQuitar }: { f: Fila; onCambio: (f: Fila) => 
           id={`${id}-n`}
           value={f.nombre}
           onChange={(e) => onCambio({ ...f, nombre: e.target.value })}
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-stone-400 bg-white px-2 py-2 font-medium"
+          className="min-h-12 min-w-0 flex-1 rounded-lg border border-stone-400 bg-white px-2 py-2 font-medium"
         />
         <BotonIcono etiqueta={`Quitar ${f.nombre}`} className="text-xl text-stone-600" onClick={onQuitar}>×</BotonIcono>
       </div>
@@ -52,7 +52,7 @@ function FilaLista({ f, onCambio, onQuitar }: { f: Fila; onCambio: (f: Fila) => 
           value={f.cantidad}
           onChange={(e) => onCambio({ ...f, cantidad: e.target.value })}
           aria-invalid={cantidadMala}
-          className={`min-h-11 w-20 rounded-lg border bg-white px-2 py-2 text-right tabular-nums ${cantidadMala ? 'border-peligro' : 'border-stone-400'}`}
+          className={`min-h-12 w-20 rounded-lg border bg-white px-2 py-2 text-right tabular-nums ${cantidadMala ? 'border-peligro' : 'border-stone-400'}`}
         />
         <label htmlFor={`${id}-u`} className="sr-only">Unidad de {f.nombre}</label>
         <select
@@ -60,7 +60,7 @@ function FilaLista({ f, onCambio, onQuitar }: { f: Fila; onCambio: (f: Fila) => 
           value={f.unidad_base}
           disabled={!!f.existente}
           onChange={(e) => onCambio({ ...f, unidad_base: e.target.value as UnidadBase, aviso: '' })}
-          className="min-h-11 rounded-lg border border-stone-400 bg-white px-2 py-2 disabled:bg-stone-100"
+          className="min-h-12 rounded-lg border border-stone-400 bg-white px-2 py-2 disabled:bg-stone-100"
         >
           {(['g', 'ml', 'unidad'] as const).map((u) => <option key={u} value={u}>{etiquetaVisible(u)}</option>)}
         </select>
@@ -143,7 +143,7 @@ export function PegarLista({ onListo }: { onListo: () => void }) {
     const porRevisar = filas.filter((f) => f.aviso).length
     const cambiar = (f: Fila) => setFilas(filas.map((x) => (x.clave === f.clave ? f : x)))
     return (
-      <div className="space-y-3">
+      <div className="space-y-4">
         <p className="text-sm text-stone-700">
           Encontré <strong>{filas.length}</strong> {filas.length === 1 ? 'producto' : 'productos'}
           {filas.some((f) => f.existente) && <> ({filas.filter((f) => f.existente).length} ya los tenías)</>}.
@@ -153,7 +153,7 @@ export function PegarLista({ onListo }: { onListo: () => void }) {
         {filas.length === 0 && <p className="text-stone-700">No encontré productos. Vuelve y revisa el texto.</p>}
         {grupos.map((g) => (
           <section key={g || 'sin'}>
-            {(g || grupos.length > 1) && <h3 className="text-sm font-semibold tracking-wide text-stone-600 uppercase">{g || 'Otros'}</h3>}
+            {(g || grupos.length > 1) && <h3 className="text-lg font-semibold text-stone-800">{g || 'Otros'}</h3>}
             <ul className="divide-y divide-stone-100">
               {filas.filter((f) => f.pasillo === g).map((f) => (
                 <FilaLista key={f.clave} f={f} onCambio={cambiar} onQuitar={() => setFilas(filas.filter((x) => x.clave !== f.clave))} />
@@ -161,7 +161,7 @@ export function PegarLista({ onListo }: { onListo: () => void }) {
             </ul>
           </section>
         ))}
-        <div className="rounded-xl bg-stone-100 px-3 py-1">
+        <div className="rounded-xl bg-stone-100 px-4 py-1">
           <Casilla etiqueta="Marcarlos con ★ (entran solos en cada compra)" checked={recurrentes} onChange={setRecurrentes} />
           <Casilla etiqueta="Agregarlos también a la compra de hoy" checked={aLaCompra} onChange={setALaCompra} />
           {sobran.length > 0 && (
@@ -187,7 +187,7 @@ export function PegarLista({ onListo }: { onListo: () => void }) {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <p className="text-sm text-stone-700">
         En WhatsApp o Notas, mantén presionada tu lista y toca <strong>Copiar</strong>. Luego pégala aquí.
         Un producto por renglón con su cantidad (“Arroz 5 kg”). Los títulos como “Lácteos:” se vuelven pasillos.
@@ -201,7 +201,7 @@ export function PegarLista({ onListo }: { onListo: () => void }) {
           onChange={(e) => setCrudo(e.target.value)}
           rows={9}
           placeholder={EJEMPLO}
-          className="w-full rounded-xl border border-stone-400 bg-white px-3 py-2.5 outline-none focus:border-marca focus:ring-2 focus:ring-marca/30"
+          className="w-full rounded-xl border border-stone-400 bg-white px-4 py-2 outline-none focus:border-marca focus:ring-2 focus:ring-marca/30"
         />
       </div>
       <input
