@@ -1,11 +1,11 @@
 name: Smoke test VTEX
 
-# Prueba real de Éxito, Olímpica y D1 desde una IP de datacenter (la misma clase de IP que usaría el plan B).
+# Sondeo temporal (rama de diagnóstico, no se fusiona): qué rutas públicas de exito.com responden a una consulta automática.
 on:
   workflow_dispatch:
     inputs:
       tienda:
-        description: 'EXITO, OLIMPICA o D1 (vacío = todas)'
+        description: 'sin uso en el sondeo'
         required: false
         default: ''
 
@@ -13,14 +13,16 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-      - name: Probar tiendas
-        run: node tools/smoke-vtex.ts --fixtures ${{ inputs.tienda && format('--tienda {0}', inputs.tienda) || '' }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: fixtures-vtex
-          path: shared/test/fixtures/vtex/
-          if-no-files-found: ignore
+      - name: Sondear exito.com
+        run: |
+          for u in \
+            "https://www.exito.com/" \
+            "https://www.exito.com/robots.txt" \
+            "https://www.exito.com/io/api/catalog_system/pub/products/search?ft=arroz&_from=0&_to=1" \
+            "https://www.exito.com/api/catalog_system/pub/products/search?ft=arroz&_from=0&_to=1" \
+            "https://www.exito.com/api/io/_v/api/intelligent-search/product_search/?query=arroz&count=1" \
+            "https://www.exito.com/io/api/checkout/pub/regions?country=COL&geoCoordinates=-72.907;11.544" \
+            "https://www.olimpica.com/api/catalog_system/pub/products/search?ft=arroz&_from=0&_to=1" ; do
+            r=$(curl -s -o /tmp/b -w '%{http_code} %{size_download}B' -H 'Accept: application/json' --max-time 15 "$u")
+            echo "$r  $u  |  $(head -c 90 /tmp/b | tr '\n' ' ')"
+          done
